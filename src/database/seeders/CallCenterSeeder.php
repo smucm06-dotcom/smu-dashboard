@@ -21,6 +21,11 @@ class CallCenterSeeder extends Seeder
                 'name' => 'CM Punjab Honhaar Scholarship',
                 'table_name' => 'hed_honhaar_scholarship',
             ],
+            [
+                'department' => 'SHCME',
+                'name' => 'Tertiary Hospitals Patient Feedback',
+                'table_name' => 'shcme_tertiary_hospitals_feedback',
+            ],
         ];
 
         DB::transaction(function () use ($campaigns) {

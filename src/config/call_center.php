@@ -1,9 +1,11 @@
 <?php
 
 use App\Dashboards\Initiatives\HigherEducation\HonhaarDashboard;
+use App\Dashboards\Initiatives\SpecializedHealthcare\TertiaryHospitalsDashboard;
 use App\Imports\Initiatives\HigherEducation\HonhaarCallImport;
 use App\Imports\Initiatives\HigherEducation\HonhaarLinker;
 use App\Imports\Initiatives\HigherEducation\HonhaarStudentListImport;
+use App\Imports\Initiatives\SpecializedHealthcare\TertiaryHospitalCallImport;
 use App\Models\InitiativeFile;
 
 // Call center campaigns: initiatives whose data comes from the call center's calls, not from SMU's field
@@ -24,6 +26,15 @@ return [
 
             // The campaign's totals on the Call Center page (summary(): calls, people, last call date).
             'summary' => HonhaarDashboard::class,
+        ],
+
+        // Tertiary Hospitals Patient Feedback (Specialized Healthcare & Medical Education). It has no department
+        // list, so there is no linker: every row of every call file counts.
+        'shcme_tertiary_hospitals_feedback' => [
+            'imports' => [
+                InitiativeFile::TYPE_OUR_VISITS => TertiaryHospitalCallImport::class,
+            ],
+            'summary' => TertiaryHospitalsDashboard::class,
         ],
     ],
 

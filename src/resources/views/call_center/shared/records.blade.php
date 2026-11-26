@@ -19,8 +19,13 @@
         };
     };
 
+    // The columns holding a call's name, Sr. No, district and call date. A campaign whose columns are named
+    // otherwise passes its own ($recordFields), with 'date' => null when its files have no call date; Honhaar's
+    // are the default.
+    $recordFields = ($recordFields ?? []) + ['title' => 'applicant_name', 'sr' => 'source_sr', 'district' => 'home_district', 'date' => 'call_date'];
+
     // Everything kept for a call, shown when its row is opened.
-    $callDetail = static function ($call) use ($detailFields) {
+    $callDetail = static function ($call) use ($detailFields, $recordFields) {
         $fields = [];
 
         foreach ($detailFields as $column => $label) {
@@ -37,8 +42,10 @@
         }
 
         return [
-            'title' => $call->applicant_name ?: 'Call, Sr. No '.number_format((int) $call->source_sr),
-            'subtitle' => trim(($call->home_district ?? '').' · '.($call->call_date?->format('j M Y') ?? 'No call date'), ' ·'),
+            'title' => $call->{$recordFields['title']} ?: 'Call, Sr. No '.number_format((int) $call->{$recordFields['sr']}),
+            'subtitle' => $recordFields['date'] === null
+                ? (string) ($call->{$recordFields['district']} ?? '')
+                : trim(($call->{$recordFields['district']} ?? '').' · '.($call->{$recordFields['date']}?->format('j M Y') ?? 'No call date'), ' ·'),
             'fields' => $fields,
         ];
     };
@@ -135,7 +142,7 @@
                             'is-bad' => $key === 'counted_text' && $value !== 'Yes',
                         ])>
                             @if ($loop->first)
-                                <button type="button" class="psrp-visit-open" aria-label="Open call details for Sr. No {{ number_format((int) $row->source_sr) }}">{{ $cellText($value, $column) }}</button>
+                                <button type="button" class="psrp-visit-open" aria-label="Open call details for Sr. No {{ number_format((int) $row->{$recordFields['sr']}) }}">{{ $cellText($value, $column) }}</button>
                             @else
                                 {{ $cellText($value, $column) }}
                             @endif

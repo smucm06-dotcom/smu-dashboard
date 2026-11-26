@@ -20,4 +20,5 @@ return [
     'lgcd_punjab_development_program' => PunjabDevelopmentProgramController::class,
     // A call center campaign (see config/call_center.php).
     'hed_honhaar_scholarship' => \App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController::class,
+    'shcme_tertiary_hospitals_feedback' => \App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController::class,
 ];
