@@ -8,6 +8,7 @@ use App\Models\Initiatives\SpecializedHealthcare\TertiaryHospitalCall;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 // Tertiary Hospitals Patient Feedback: the totals for the Call Center menu and the page. Every row counts as a
 // call made; a phone number called more than once is one patient.
@@ -91,19 +92,54 @@ class TertiaryHospitalsDashboard
     // Punjab ('ALL') and each district, or null while they are being counted in the background.
     public function people(string $from = '', string $to = ''): ?array
     {
+        [$from, $to] = $this->callDays($from, $to);
         $people = Cache::get($this->peopleKey($from, $to));
 
         if ($people === null) {
             CountTertiaryHospitalPatients::dispatch($from, $to);
         }
 
+        // The whole period (first call day to last) is the longest count, so it is counted ahead in the background
+        // as soon as the page is opened after an upload, and is ready when chosen.
+        if ($from === '' && $to === '' && ($days = $this->callDayRange()) !== null
+            && ! Cache::has($this->peopleKey($days[0], $days[1]))) {
+            CountTertiaryHospitalPatients::dispatch($days[0], $days[1]);
+        }
+
         return $people;
+    }
+
+    // Dates chosen are kept within the days the calls have, so every choice covering the same calls (1 Jan 2025 to
+    // 31 Dec 2026, or the first call day to the last) shares one count. Either date may be empty; none chosen is
+    // all dates, which also counts the calls whose DATE is not a day.
+    private function callDays(string $from, string $to): array
+    {
+        if (($from === '' && $to === '') || ($days = $this->callDayRange()) === null) {
+            return [$from, $to];
+        }
+
+        return [max($from, $days[0]), $to === '' ? $days[1] : min($to, $days[1])];
+    }
+
+    // The first and last call days in the uploaded call files, or null with no dated calls.
+    private function callDayRange(): ?array
+    {
+        $days = Cache::rememberForever('tertiary-hospitals-call-days-'.$this->version(), function () {
+            $row = DB::table(TertiaryHospitalsSummary::DAILY)
+                ->selectRaw('MIN(visit_on) AS first, MAX(visit_on) AS last')
+                ->first();
+
+            return $row && $row->first ? [(string) $row->first, (string) $row->last] : [];
+        });
+
+        return $days ?: null;
     }
 
     // Counts the patients for the dates and keeps the result (the background job). For all dates it reads the
     // patients table, one row per patient; for a date range it has to read the calls between the dates.
     public function countPeople(string $from, string $to): array
     {
+        [$from, $to] = $this->callDays($from, $to);
         $key = $this->peopleKey($from, $to);
 
         if (($kept = Cache::get($key)) !== null) {
@@ -143,12 +179,18 @@ class TertiaryHospitalsDashboard
                     ->get());
             }
 
-            // Each district: the patients of its hospitals, read from the hospital index (hospital_name, phone,
-            // visit_on), so only that district's calls are read.
+            // Each district: the patients of its hospitals, read from a hospital index, so only that district's
+            // calls are read. For a date range the date-first index (hospital_name, visit_on, phone) reads only the
+            // chosen days (a month: 0.6 s instead of 3.6 s); for all dates or the whole period (hospital_name, phone,
+            // visit_on) is quicker. A machine that has not run its migrations yet keeps the older index.
+            $hospitalIndex = $dated && [$from, $to] !== $this->callDayRange()
+                && Schema::hasIndex($table, 'shcme_thf_hospital_visit_index')
+                ? 'shcme_thf_hospital_visit_index'
+                : 'shcme_thf_hospital_phone_index';
             foreach (array_keys($this->hospitalDistricts()['districts']) as $district) {
                 $add($district, DB::query()
                     ->fromSub(
-                        $this->filtered(DB::table(DB::raw("`{$table}` FORCE INDEX (shcme_thf_hospital_phone_index)")), ['district' => $district, 'from' => $from, 'to' => $to])
+                        $this->filtered(DB::table(DB::raw("`{$table}` FORCE INDEX ({$hospitalIndex})")), ['district' => $district, 'from' => $from, 'to' => $to])
                             ->whereNotNull('phone')
                             ->selectRaw('COUNT(*) AS c')
                             ->groupBy('phone'),
