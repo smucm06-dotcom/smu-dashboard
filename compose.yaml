@@ -20,10 +20,30 @@ services:
       dockerfile: Dockerfile
     working_dir: /var/www/html
     user: www-data
-    command: ["php", "-d", "memory_limit=1024M", "artisan", "queue:work", "--queue=call-center,default", "--timeout=3600", "--tries=1", "--sleep=2", "--memory=1024"]
+    command: ["php", "-d", "memory_limit=1024M", "artisan", "queue:work", "--queue=call-center,default,figures", "--timeout=3600", "--tries=1", "--sleep=2", "--memory=1024"]
     environment:
       # Longer than the longest upload, so a file being read is never handed out a second time.
       DB_QUEUE_RETRY_AFTER: "3700"
+    volumes:
+      - ./src:/var/www/html
+      - smu_vendor:/var/www/html/vendor
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Works out the call center pages' figures that take a while (patients for chosen dates, say) in the
+  # background, so they never wait behind an upload and the page never times out (config/call_center.php:
+  # figures_queue). After changing the code, restart it: docker compose restart figures
+  figures:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    user: www-data
+    command: ["php", "-d", "memory_limit=1024M", "artisan", "queue:work", "--queue=figures", "--timeout=1800", "--tries=1", "--sleep=1", "--memory=1024"]
+    environment:
+      DB_QUEUE_RETRY_AFTER: "1900"
     volumes:
       - ./src:/var/www/html
       - smu_vendor:/var/www/html/vendor
@@ -45,6 +65,9 @@ services:
 
   db:
     image: mysql:8.4
+    # Room in memory for the big call center tables (MySQL's own default is 128 MB), so counting them does not
+    # read the disk again and again. Keep it below about a third of the memory Docker has.
+    command: ["--innodb-buffer-pool-size=2G"]
     environment:
       MYSQL_DATABASE: smu_dashboard
       MYSQL_USER: smu_dashboard

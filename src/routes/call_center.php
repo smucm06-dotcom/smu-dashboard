@@ -3,6 +3,7 @@
 use App\Http\Controllers\CallCenter\CallCenterController;
 use App\Http\Controllers\CallCenter\CallCenterUploadController;
 use App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController;
+use App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController;
 use Illuminate\Support\Facades\Route;
 
 // Call center campaigns (config/call_center.php). Loaded by routes/web.php inside its signed-in group, so
@@ -21,6 +22,13 @@ Route::prefix('initiatives/{initiative}')->middleware('can:view,initiative')->gr
 
     Route::get('/honhaar-scholarship/export', [HonhaarScholarshipController::class, 'export'])
         ->name('initiatives.honhaar-scholarship.export');
+
+    // Tertiary Hospitals Patient Feedback (Specialized Healthcare & Medical Education)
+    Route::get('/tertiary-hospitals-feedback/data', [TertiaryHospitalsFeedbackController::class, 'data'])
+        ->name('initiatives.tertiary-hospitals-feedback.data');
+
+    Route::get('/tertiary-hospitals-feedback/export', [TertiaryHospitalsFeedbackController::class, 'export'])
+        ->name('initiatives.tertiary-hospitals-feedback.export');
 
     // The two big uploads, read in the background: admins only, like the other uploads.
     Route::middleware('can:manage,initiative')->group(function () {

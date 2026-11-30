@@ -1,9 +1,11 @@
 <?php
 
 use App\Dashboards\Initiatives\HigherEducation\HonhaarDashboard;
+use App\Dashboards\Initiatives\SpecializedHealthcare\TertiaryHospitalsDashboard;
 use App\Imports\Initiatives\HigherEducation\HonhaarCallImport;
 use App\Imports\Initiatives\HigherEducation\HonhaarLinker;
 use App\Imports\Initiatives\HigherEducation\HonhaarStudentListImport;
+use App\Imports\Initiatives\SpecializedHealthcare\TertiaryHospitalCallImport;
 use App\Models\InitiativeFile;
 
 // Call center campaigns: initiatives whose data comes from the call center's calls, not from SMU's field
@@ -25,6 +27,15 @@ return [
             // The campaign's totals on the Call Center page (summary(): calls, people, last call date).
             'summary' => HonhaarDashboard::class,
         ],
+
+        // Tertiary Hospitals Patient Feedback (Specialized Healthcare & Medical Education). It has no department
+        // list, so there is no linker: every row of every call file counts.
+        'shcme_tertiary_hospitals_feedback' => [
+            'imports' => [
+                InitiativeFile::TYPE_OUR_VISITS => TertiaryHospitalCallImport::class,
+            ],
+            'summary' => TertiaryHospitalsDashboard::class,
+        ],
     ],
 
     // A run of at least this many rows that repeats earlier rows, one after another and in the same order,
@@ -37,4 +48,8 @@ return [
 
     // The queue the background uploads run on.
     'queue' => 'call-center',
+
+    // The queue the pages' background counts run on (patients for chosen dates, say). Its own worker
+    // (compose.yaml: figures) runs them at once, even while a big upload is being read.
+    'figures_queue' => 'figures',
 ];

@@ -293,6 +293,8 @@ return [
     'shcme_nawaz_sharif_medical_district_1' => 'Medical District 1',
     'shcme_nawaz_sharif_medical_district_2' => 'Medical District 2',
     'shcme_pimh_old_blocks_revamping' => 'PIMH Old Blocks',
+    // The call center campaign for the tertiary hospitals (CallCenterSeeder).
+    'shcme_tertiary_hospitals_feedback' => 'Tertiary Hospitals Feedback',
 
     // Special Education (SPE)
     'spe_autism_school_lahore' => 'Autism School Lahore',

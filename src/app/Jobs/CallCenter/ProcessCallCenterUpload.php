@@ -70,7 +70,8 @@ class ProcessCallCenterUpload implements ShouldQueue
                 $file->update(['row_count' => $result['added']]);
 
                 return $result + [
-                    'links' => app($campaign['linker'])->link($progress),
+                    // A campaign with no department list has no linker.
+                    'links' => isset($campaign['linker']) ? app($campaign['linker'])->link($progress) : null,
                     'fileId' => $file->id,
                 ];
             });
@@ -93,6 +94,22 @@ class ProcessCallCenterUpload implements ShouldQueue
         unset($result['removePaths']);
 
         $this->finish($upload, $result, $result['fileId']);
+
+        // A campaign whose totals take long to work out does it now, so the page opens quickly afterwards.
+        self::warm($campaign);
+    }
+
+    public static function warm(?array $campaign): void
+    {
+        $summary = $campaign['summary'] ?? null;
+
+        if ($summary !== null && method_exists($summary, 'warm')) {
+            try {
+                app($summary)->warm();
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     // The queue gave up on it (it ran too long, say): the page must not wait for it for ever.

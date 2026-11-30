@@ -16,7 +16,16 @@
 @endphp
 
 @if ($upload !== null)
-    @if (isset($result['failure']))
+    @if (! empty($result['deleted']))
+        {{-- A calls file deleted in the background (DeleteCallCenterFile) --}}
+        <div class="psrp-import-result" id="psrp-import-result" role="status" tabindex="-1">
+            <h4>
+                <i data-lucide="circle-check" aria-hidden="true"></i>
+                {{ $result['fileName'] ?? $upload->original_name }} deleted
+            </h4>
+            <p>{{ number_format((int) ($result['removed'] ?? 0)) }} calls were removed with it, and every figure on this page now leaves them out.</p>
+        </div>
+    @elseif (isset($result['failure']))
         @php $importResult = $result; @endphp
         @include('initiatives.school_education.psrp_shared.import-result')
     @else

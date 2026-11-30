@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\CallCenter;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\CallCenter\DeleteCallCenterFile;
 use App\Jobs\CallCenter\ProcessCallCenterUpload;
 use App\Models\CallCenterUpload;
 use App\Models\Initiative;
+use App\Models\InitiativeFile;
 use App\Support\CallCenterCampaigns;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -48,7 +51,9 @@ class CallCenterUploadController extends Controller
         $running = CallCenterUpload::where('initiative_id', $initiative->id)->unfinished()->latest('id')->first();
 
         if ($running !== null && ! $running->hasStalled()) {
-            return $this->refused($request, $initiative, $type, 'Another file ("'.$running->original_name.'") is still being read. Wait for it to finish, then upload again.');
+            $what = $running->phase === CallCenterUpload::PHASE_DELETING ? 'being deleted' : 'being read';
+
+            return $this->refused($request, $initiative, $type, 'Another file ("'.$running->original_name.'") is still '.$what.'. Wait for it to finish, then upload again.');
         }
 
         $running?->update(['status' => CallCenterUpload::STATUS_FAILED, 'phase' => null, 'finished_at' => now(), 'result' => ['failure' => 'Reading the file stopped part way. Nothing was saved. Please upload it again.', 'fileName' => $running->original_name]]);
@@ -84,6 +89,49 @@ class CallCenterUploadController extends Controller
         }
 
         return redirect()->to(route('initiatives.show', $initiative).'#initiative-files');
+    }
+
+    // A call center campaign's calls file is deleted in the background (DeleteCallCenterFile), followed by the
+    // same progress bar as an upload. Returns the page to go back to, or null for any other file (deleted at once
+    // as on every other page). Called by InitiativeFileController::destroy, after its permission check.
+    public static function deleteInBackground(Initiative $initiative, InitiativeFile $file): ?RedirectResponse
+    {
+        if ($file->type !== InitiativeFile::TYPE_OUR_VISITS || config("call_center.campaigns.{$initiative->table_name}") === null) {
+            return null;
+        }
+
+        abort_unless((int) $file->initiative_id === (int) $initiative->id, 404);
+
+        $back = redirect()->to(route('initiatives.show', $initiative).'#initiative-files');
+        $running = CallCenterUpload::where('initiative_id', $initiative->id)->unfinished()->latest('id')->first();
+
+        if ($running !== null && ! $running->hasStalled()) {
+            $what = $running->phase === CallCenterUpload::PHASE_DELETING ? 'being deleted' : 'being read';
+
+            return $back->with('initiativeFileError', [
+                'type' => $file->type,
+                'message' => '"'.$running->original_name.'" is still '.$what.'. Wait for it to finish, then try again.',
+            ]);
+        }
+
+        $running?->update(['status' => CallCenterUpload::STATUS_FAILED, 'finished_at' => now(), 'result' => ['failure' => 'This stopped part way. Please try again.', 'fileName' => $running->original_name]]);
+
+        $task = CallCenterUpload::create([
+            'initiative_id' => $initiative->id,
+            'type' => $file->type,
+            'original_name' => $file->original_name,
+            'stored_path' => $file->stored_path,
+            'status' => CallCenterUpload::STATUS_QUEUED,
+            'phase' => CallCenterUpload::PHASE_DELETING,
+            'rows_total' => $file->row_count,
+            'rows_done' => 0,
+            'initiative_file_id' => $file->id,
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        DeleteCallCenterFile::dispatch($task->id);
+
+        return $back;
     }
 
     // How far the upload has got, for the progress bar.
