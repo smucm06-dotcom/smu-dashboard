@@ -222,7 +222,8 @@
     $('pdfExport').setAttribute('data-pdf-what', (place + dates).trim());
   }
   function fillDistricts() {
-    var names = DATA.dists.slice();
+    // Every district with a hospital, whatever the dates (a district with no calls between them shows as empty).
+    var names = (M.districts || DATA.dists).slice();
     if (state.district && names.indexOf(state.district) < 0) names.push(state.district);
     $('f-district').innerHTML = '<option value="">All Punjab</option>' + names.map(function (d) { return '<option' + (d === state.district ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('');
   }

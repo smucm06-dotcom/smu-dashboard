@@ -141,7 +141,7 @@
                         <span>Export to PDF</span>
                     </button>
                 </div>
-                <p>The district of each hospital, from the call files. Lowest satisfaction first. Click a district to focus the whole page on it. Click a column heading to sort.</p>
+                <p>Each hospital is counted under its own district, worked out from its name and its calls (not the patient's home district). Lowest satisfaction first. Click a district to focus the whole page on it. Click a column heading to sort.</p>
             </div>
             <div class="card tablewrap">
                 <table class="dt" id="dt"></table>
