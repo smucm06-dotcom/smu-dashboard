@@ -28,10 +28,11 @@ return new class extends Migration
             $table->string('district', 100)->nullable();
             $table->string('mrn', 50)->nullable();
 
-            // Excel: DATE, the patient's visit to the hospital (not the call), kept as written in the file. It is
-            // written in several ways (20251126, 2/13/2026 0:11, an Excel date ...); an Excel date is kept as
-            // 2025-01-24 10:59:25.
+            // Excel: DATE, the patient's visit to the hospital (not the call). An Excel date is kept as dd-mm-yyyy
+            // (13-02-2026), anything else as written in the file. visit_on is the same day as a date, for the
+            // page's From and To filter; it is empty when DATE cannot be read as a day.
             $table->string('visit_date', 100)->nullable();
+            $table->date('visit_on')->nullable();
 
             // Excel: HOSPITAL NAME, TEHSIL, CLINIC, SECTION, DEPARTMENT
             $table->string('hospital_name')->nullable();
@@ -56,7 +57,11 @@ return new class extends Migration
             $table->index('district', 'shcme_thf_district_index');
             $table->index('hospital_name', 'shcme_thf_hospital_index');
             $table->index('call_result', 'shcme_thf_result_index');
-            $table->index('phone', 'shcme_thf_phone_index');
+            // Phone with district, so counting each patient's calls (in all and by district) reads only the index.
+            $table->index(['phone', 'district'], 'shcme_thf_phone_index');
+            // Visit date with phone and district, so the page's date filter counts each patient's calls from the
+            // index alone.
+            $table->index(['visit_on', 'phone', 'district'], 'shcme_thf_visit_on_index');
         });
     }
 

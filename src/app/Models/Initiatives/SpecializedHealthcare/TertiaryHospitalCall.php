@@ -51,6 +51,26 @@ class TertiaryHospitalCall extends Model
         };
     }
 
+    // The visit's day (Y-m-d) from DATE as saved, for the date filter, or null when it is not a day:
+    // 13-02-2026 (an Excel date, day first), 20260213, or text such as 2/13/2026 0:11, read month first as the
+    // files are typed, unless its first part is over 12 (29/1/2025).
+    public static function visitDay(?string $date): ?string
+    {
+        $date = trim((string) $date);
+
+        if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $date, $m)) {
+            [$day, $month, $year] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $date, $m)) {
+            [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('/^[a-z]*\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\b/i', $date, $m)) {
+            [$month, $day, $year] = (int) $m[1] > 12 ? [(int) $m[2], (int) $m[1], (int) $m[3]] : [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($month, $day, $year) && $year >= 2000 && $year <= 2100 ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+    }
+
     public function file(): BelongsTo
     {
         return $this->belongsTo(InitiativeFile::class, 'initiative_file_id');

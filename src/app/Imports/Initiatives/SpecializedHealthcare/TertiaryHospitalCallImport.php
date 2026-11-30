@@ -2,15 +2,28 @@
 
 namespace App\Imports\Initiatives\SpecializedHealthcare;
 
+use App\Dashboards\Initiatives\SpecializedHealthcare\TertiaryHospitalsSummary;
 use App\Imports\CallCenter\RowImport;
+use App\Imports\CallCenter\UploadProgress;
+use App\Models\InitiativeFile;
 use App\Models\Initiatives\SpecializedHealthcare\TertiaryHospitalCall;
 use DateTimeInterface;
 
 // Tertiary Hospitals Patient Feedback: our calls file, the call center's feedback calls to hospital patients.
 // Every row is added to the rows of the earlier files and kept as typed. DATE is the patient's visit to the
-// hospital, kept as written in the file.
+// hospital: a cell Excel holds as a date is saved as dd-mm-yyyy (the user's format), anything else as written.
 class TertiaryHospitalCallImport extends RowImport
 {
+    // The file's rows are saved, then counted into the page's summary tables in the same transaction, so a file
+    // is either saved with its totals or not at all.
+    public function import(string $path, string $extension, InitiativeFile $file, UploadProgress $progress): array
+    {
+        $result = parent::import($path, $extension, $file, $progress);
+        app(TertiaryHospitalsSummary::class)->addFile($file->id);
+
+        return $result;
+    }
+
     protected function table(): string
     {
         return (new TertiaryHospitalCall)->getTable();
@@ -43,8 +56,8 @@ class TertiaryHospitalCallImport extends RowImport
         ];
     }
 
-    // The DATE cell as written: a cell Excel holds as a date as 2025-01-24 10:59:25 (or 2025-06-02 with no time),
-    // anything else exactly as in the file. It is not read as a date.
+    // The DATE cell: one Excel holds as a date as dd-mm-yyyy, e.g. 13-02-2026 (the format the user asked for, so
+    // the time of day is left out), anything else exactly as in the file.
     protected function clean(mixed $value, array $column): array
     {
         if ($column['type'] !== 'when') {
@@ -57,7 +70,7 @@ class TertiaryHospitalCallImport extends RowImport
 
         $text = match (true) {
             $value === null => null,
-            $value instanceof DateTimeInterface => $value->format($value->format('H:i:s') === '00:00:00' ? 'Y-m-d' : 'Y-m-d H:i:s'),
+            $value instanceof DateTimeInterface => $value->format('d-m-Y'),
             is_float($value) && floor($value) === $value => sprintf('%.0f', $value),
             is_bool($value) => $value ? 'TRUE' : 'FALSE',
             default => (string) $value,
@@ -70,9 +83,12 @@ class TertiaryHospitalCallImport extends RowImport
         return [$text, null];
     }
 
-    // What the Call Status means.
+    // What the Call Status means, and the visit's day for the date filter.
     protected function extra(array $row): array
     {
-        return ['call_result' => TertiaryHospitalCall::result($row['call_status'])];
+        return [
+            'call_result' => TertiaryHospitalCall::result($row['call_status']),
+            'visit_on' => TertiaryHospitalCall::visitDay($row['visit_date']),
+        ];
     }
 }

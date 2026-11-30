@@ -109,6 +109,11 @@
     </div>
 </div>
 
+{{-- Set by a page when a search or sort over millions of calls was stopped before it timed out --}}
+@if (! empty($recordsNote))
+    <p class="psrp-records-note" role="status" style="margin:0 0 10px;padding:10px 14px;border-radius:8px;background:var(--warn-soft, #fff7e6);color:var(--ink, #1f2a24);font-size:14px">{{ $recordsNote }}</p>
+@endif
+
 <div class="psrp-table-wrapper" role="region" aria-label="Calls table" tabindex="0">
     <table class="psrp-table">
         <thead>

@@ -48,4 +48,8 @@ return [
 
     // The queue the background uploads run on.
     'queue' => 'call-center',
+
+    // The queue the pages' background counts run on (patients for chosen dates, say). Its own worker
+    // (compose.yaml: figures) runs them at once, even while a big upload is being read.
+    'figures_queue' => 'figures',
 ];

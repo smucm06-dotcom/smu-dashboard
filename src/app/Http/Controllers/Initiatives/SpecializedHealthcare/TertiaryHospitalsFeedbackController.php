@@ -11,11 +11,14 @@ use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\SpecializedHealthcare\TertiaryHospitalCall;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 
-// Tertiary Hospitals Patient Feedback, a call center campaign. Until its design arrives the page has the topbar,
-// the three uploads and every call below it.
+// Tertiary Hospitals Patient Feedback, a call center campaign: its findings, worked out on the server from the
+// call files (TertiaryHospitalsDashboard), laid out as the Honhaar page, with the three uploads and every call below.
 class TertiaryHospitalsFeedbackController extends Controller
 {
     // Filters and the CSV download work as on the other initiative pages.
@@ -69,6 +72,9 @@ class TertiaryHospitalsFeedbackController extends Controller
 
     private const PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
+    // The longest the records table's search or sort may take (milliseconds), within the web server's 60 seconds.
+    private const RECORDS_TIME_LIMIT_MS = 25000;
+
     // Sent by the page when only the records table needs refreshing.
     private const RECORDS_HEADER = 'X-Psrp-Records';
 
@@ -80,23 +86,32 @@ class TertiaryHospitalsFeedbackController extends Controller
     {
         $this->ensureThisInitiative($initiative);
 
-        // No filter bar until the design arrives, so the records show every call.
-        $filters = ['district' => '', 'from' => '', 'to' => ''];
+        $filters = $this->filters($request);
         $table = $this->tableOptions($request);
         $totals = $this->dashboard->totals();
+        $counts = $this->dashboard->checkCounts($filters);
+
+        // Counting a million rows for every page of the table is slow, so with no search the counts already
+        // worked out are used. A search or sort that would run too long over millions of calls is stopped in
+        // time, with a note, so the page never times out.
+        $recordsNote = null;
+        $page = $this->withinTime(
+            fn () => $this->callRecords($filters, $table)
+                ->paginate($table['per_page'], total: $this->knownTotal($table, $counts))
+                ->withQueryString()
+                ->fragment('psrp-records'),
+            $recordsNote,
+            $table['per_page']
+        );
 
         $records = [
             'initiative' => $initiative,
             'filters' => $filters,
             'table' => $table,
             'totals' => ['visits' => $totals['calls']],
-            'dataChecks' => $this->dataCheckCounts(),
-            // Counting a million rows for every page of the table is slow, so with no search the totals already
-            // worked out are used.
-            'records' => $this->callRecords($table)
-                ->paginate($table['per_page'], total: $this->knownTotal($table, $totals))
-                ->withQueryString()
-                ->fragment('psrp-records'),
+            'dataChecks' => $this->dataCheckCounts($counts),
+            'records' => $page,
+            'recordsNote' => $recordsNote,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
             'exportUrl' => route('initiatives.tertiary-hospitals-feedback.export', ['initiative' => $initiative] + $request->except(['page', 'per_page'])),
             'searchHint' => 'Name, phone, MRN, hospital or district',
@@ -119,6 +134,35 @@ class TertiaryHospitalsFeedbackController extends Controller
             ->header('Vary', self::RECORDS_HEADER);
     }
 
+    // The page's figures for all of Punjab and each district, for the chosen visit dates.
+    public function data(Request $request, Initiative $initiative)
+    {
+        $this->ensureThisInitiative($initiative);
+
+        $filters = $this->filters($request);
+        // Quick: added up from the summary tables. While the patients are still being counted the answer says so
+        // (meta.pending), and its version differs from the finished one, so the browser does not keep it.
+        $data = $this->dashboard->data($filters['from'], $filters['to']);
+        $version = $this->dashboard->version().'-'.$filters['from'].'-'.$filters['to'].'-'.($data['meta']['pending'] ? 'counting' : 'done');
+
+        return $this->dashboardData($request, new class($data, $version)
+        {
+            public function __construct(private array $figures, private string $tag)
+            {
+            }
+
+            public function data(): array
+            {
+                return $this->figures;
+            }
+
+            public function version(): string
+            {
+                return $this->tag;
+            }
+        });
+    }
+
     public function export(Request $request, Initiative $initiative)
     {
         $this->ensureThisInitiative($initiative);
@@ -126,16 +170,18 @@ class TertiaryHospitalsFeedbackController extends Controller
         $table = $this->tableOptions($request);
 
         return $this->downloadCsv(
-            $this->callRecords($table)->cursor(),
+            $this->callRecords($this->filters($request), $table)->cursor(),
             $table['columns'],
             'tertiary-hospitals-feedback-calls-'.now()->format('Y-m-d').'.csv'
         );
     }
 
-    // Four cards, numbered 1 to 4 by the page's styles, from the call files and the uploaded reports.
+    // Five cards, numbered by the page's styles, from the call files and the uploaded reports. They show all of
+    // Punjab here, and the page's script keeps the first four in step with its filters.
     private function topbar(Initiative $initiative): array
     {
         $totals = $this->dashboard->totals();
+        [$yes, $no] = $this->dashboard->data()['agg']['ALL']['sat'];
 
         return [
             'title' => $initiative->name,
@@ -160,6 +206,13 @@ class TertiaryHospitalsFeedbackController extends Controller
                     'info' => $totals['calls'] === 0 ? null : number_format(100 * $totals['connected'] / $totals['calls'], 1).'% of calls made',
                     'id' => 'c-connected',
                 ], fn ($item) => $item !== null),
+                [
+                    'label' => 'Satisfaction rate',
+                    'value' => $yes + $no === 0 ? null : 100 * $yes / ($yes + $no),
+                    'display' => $yes + $no === 0 ? '—' : number_format(100 * $yes / ($yes + $no), 1).'%',
+                    'info' => 'Patients who said yes to "Satisfied with the hospital\'s service?"',
+                    'id' => 'c-sat',
+                ],
                 [
                     'label' => 'Reports Sent to Department',
                     'value' => InitiativeFile::where('initiative_id', $initiative->id)->where('type', InitiativeFile::TYPE_OUR_REPORT)->count(),
@@ -215,32 +268,51 @@ class TertiaryHospitalsFeedbackController extends Controller
     }
 
     // The number of rows the table shows, when it is already known.
-    private function knownTotal(array $table, array $totals): ?int
+    private function knownTotal(array $table, array $counts): ?int
     {
-        return match (true) {
-            $table['search'] !== '' => null,
-            $table['check'] === '' => $totals['calls'],
-            default => $this->dashboard->checkCounts()[$table['check']] ?? null,
-        };
+        return $table['search'] !== '' ? null : ($counts[$table['check'] === '' ? 'all' : $table['check']] ?? null);
     }
 
     // Each data check's label and how many calls it finds.
-    private function dataCheckCounts(): array
+    private function dataCheckCounts(array $counts): array
     {
-        $counts = $this->dashboard->checkCounts();
-
         return collect($this->dashboard->dataChecks())
             ->map(fn ($check, $key) => ['label' => $check['label'], 'count' => $counts[$key] ?? 0])
             ->all();
     }
 
-    private function callRecords(array $table): Builder
+    // Runs the records table's queries with MySQL's time limit for a SELECT, well inside the web server's 60
+    // seconds. When it is reached, the table shows no rows and a note saying how to narrow the search.
+    private function withinTime(callable $query, ?string &$note, int $perPage): LengthAwarePaginator
+    {
+        DB::statement('SET SESSION MAX_EXECUTION_TIME = '.self::RECORDS_TIME_LIMIT_MS);
+
+        try {
+            return $query();
+        } catch (QueryException $e) {
+            // 3024: the time limit was reached.
+            if ((int) ($e->errorInfo[1] ?? 0) !== 3024) {
+                throw $e;
+            }
+
+            $note = 'This search or sort goes through millions of calls and took too long, so it was stopped. '
+                .'Choose a district or dates above, or search for something more exact (a full phone number or MRN), and try again.';
+
+            return (new LengthAwarePaginator([], 0, $perPage, 1, ['path' => LengthAwarePaginator::resolveCurrentPath()]))
+                ->withQueryString()
+                ->fragment('psrp-records');
+        } finally {
+            DB::statement('SET SESSION MAX_EXECUTION_TIME = 0');
+        }
+    }
+
+    private function callRecords(array $filters, array $table): Builder
     {
         $search = addcslashes($table['search'], '\\%_');
         $check = $table['check'] === '' ? null : $this->dashboard->dataChecks()[$table['check']];
         $sort = self::RECORD_COLUMNS[$table['sort']]['sort'] ?? $table['sort'];
 
-        return TertiaryHospitalCall::query()
+        return $this->dashboard->filtered(TertiaryHospitalCall::query(), $filters)
             ->with('file:id,original_name')
             ->when($table['search'] !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {

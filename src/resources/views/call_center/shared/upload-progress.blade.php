@@ -110,6 +110,23 @@
             const done = Math.min(upload.rowsDone, total || upload.rowsDone);
             const percent = total ? done / total * 100 : null;
 
+            // A calls file being deleted in the background (DeleteCallCenterFile).
+            if (upload.phase === 'deleting') {
+                panel.classList.remove('is-failed');
+                title.textContent = 'Deleting ' + upload.fileName;
+                note.textContent = 'You can leave this page while its calls are removed. Every figure stays right meanwhile, and the page updates when it is done.';
+                if (upload.status === 'queued') {
+                    setBar(null);
+                    step.textContent = upload.workerLate
+                        ? 'Waiting for the background worker. It does not seem to be running: ask IT to start it (docker compose up -d).'
+                        : 'Waiting to start…';
+                } else {
+                    setBar(percent);
+                    step.textContent = 'Removing its calls: ' + number(done) + ' of ' + number(total || 0) + (percent === null ? '' : ' (' + Math.floor(percent) + '%)') + timeLeft(done, total);
+                }
+                return;
+            }
+
             title.textContent = 'Uploading ' + upload.fileName;
 
             if (upload.status === 'queued') {

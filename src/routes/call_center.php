@@ -24,6 +24,9 @@ Route::prefix('initiatives/{initiative}')->middleware('can:view,initiative')->gr
         ->name('initiatives.honhaar-scholarship.export');
 
     // Tertiary Hospitals Patient Feedback (Specialized Healthcare & Medical Education)
+    Route::get('/tertiary-hospitals-feedback/data', [TertiaryHospitalsFeedbackController::class, 'data'])
+        ->name('initiatives.tertiary-hospitals-feedback.data');
+
     Route::get('/tertiary-hospitals-feedback/export', [TertiaryHospitalsFeedbackController::class, 'export'])
         ->name('initiatives.tertiary-hospitals-feedback.export');
 

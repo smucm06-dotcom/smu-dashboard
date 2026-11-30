@@ -553,6 +553,7 @@
 
     .ifile-table .is-numeric {
         text-align: right;
+        white-space: nowrap; /* a number such as 1,018,631 stays on one line */
     }
 
     .ifile-table .is-nowrap {
