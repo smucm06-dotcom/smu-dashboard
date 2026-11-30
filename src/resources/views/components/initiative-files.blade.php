@@ -382,6 +382,14 @@
         border-radius: 14px;
     }
 
+    /* Below a long list of uploaded files: how many are shown, while more come into view on scrolling. */
+    .ifile-more {
+        margin: 10px 0 0;
+        color: var(--muted, #64748b);
+        font-size: 12.5px;
+        text-align: center;
+    }
+
     .ifile-dialog::backdrop {
         background: rgba(11, 69, 52, .45);
     }
@@ -637,6 +645,9 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Uploaded files shown at first, and added each time the list is scrolled to its end.
+        const FILES_AT_ONCE = 8;
+
         document.querySelectorAll('[data-file-dialog]').forEach(function (button) {
             button.addEventListener('click', function () {
                 document.getElementById(button.dataset.fileDialog).showModal();
@@ -673,6 +684,43 @@
                     }
                 });
             });
+
+            // A long list shows its first files, and more come into view as it is scrolled to its end.
+            const rows = Array.from(dialog.querySelectorAll('.ifile-table tbody tr'));
+            const wrapper = dialog.querySelector('.ifile-table-wrapper');
+
+            if (rows.length > FILES_AT_ONCE && wrapper && 'IntersectionObserver' in window) {
+                let shown = FILES_AT_ONCE;
+                const more = document.createElement('p');
+                more.className = 'ifile-more';
+                more.setAttribute('aria-live', 'polite');
+                const showMore = function () {
+                    rows.forEach(function (row, i) {
+                        row.hidden = i >= shown;
+                    });
+                    more.textContent = shown < rows.length
+                        ? 'Showing ' + shown + ' of ' + rows.length + ' files. Scroll down for more.'
+                        : 'All ' + rows.length + ' files are shown.';
+                };
+
+                wrapper.after(more);
+                showMore();
+
+                const watcher = new IntersectionObserver(function (entries) {
+                    if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                        return;
+                    }
+
+                    shown = Math.min(shown + FILES_AT_ONCE, rows.length);
+                    showMore();
+
+                    if (shown >= rows.length) {
+                        watcher.disconnect();
+                    }
+                }, { root: dialog, rootMargin: '0px 0px 40px 0px' });
+
+                watcher.observe(more);
+            }
 
             if (dialog.hasAttribute('data-open-on-load')) {
                 dialog.showModal();

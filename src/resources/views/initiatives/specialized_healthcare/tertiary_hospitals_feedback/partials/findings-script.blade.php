@@ -131,6 +131,18 @@
     });
   });
   $('u-more').addEventListener('click', function () { if (!loaded) return; uAll = !uAll; renderHospitals(); });
+  // The section's PDF has every hospital in the table, whatever is shown on the screen; the table is put back
+  // straight after the copy is made (see psrp_shared/pdf-export).
+  var uAllBefore = false;
+  $('hospitals').addEventListener('psrp:pdf-start', function () {
+    if (!loaded) return;
+    uAllBefore = uAll; uAll = true; renderHospitals();
+    $('u-more').hidden = true;
+  });
+  $('hospitals').addEventListener('psrp:pdf-end', function () {
+    if (!loaded) return;
+    uAll = uAllBefore; renderHospitals();
+  });
 
   /* ---------- repeat calls and visit months ---------- */
   function renderCalls() {
@@ -205,6 +217,17 @@
     if (tr) { var d = tr.getAttribute('data-d'); setDistrict(cur() === d ? '' : d); $('satisfaction').scrollIntoView(); }
   });
   $('d-more').addEventListener('click', function () { if (!loaded) return; dAll = !dAll; drawTable(); });
+  // Likewise the District-wise PDF has every district in the table.
+  var dAllBefore = false;
+  $('districts').addEventListener('psrp:pdf-start', function () {
+    if (!loaded) return;
+    dAllBefore = dAll; dAll = true; drawTable();
+    $('d-more').parentNode.hidden = true;
+  });
+  $('districts').addEventListener('psrp:pdf-end', function () {
+    if (!loaded) return;
+    dAll = dAllBefore; drawTable();
+  });
   function markRow() { [].forEach.call(document.querySelectorAll('#dt tbody tr'), function (tr) { tr.classList.toggle('on', tr.getAttribute('data-d') === cur() && cur() !== 'ALL'); }); }
 
   /* ---------- filters ---------- */
@@ -222,7 +245,8 @@
     $('pdfExport').setAttribute('data-pdf-what', (place + dates).trim());
   }
   function fillDistricts() {
-    var names = DATA.dists.slice();
+    // Every district with a hospital, whatever the dates (a district with no calls between them shows as empty).
+    var names = (M.districts || DATA.dists).slice();
     if (state.district && names.indexOf(state.district) < 0) names.push(state.district);
     $('f-district').innerHTML = '<option value="">All Punjab</option>' + names.map(function (d) { return '<option' + (d === state.district ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('');
   }

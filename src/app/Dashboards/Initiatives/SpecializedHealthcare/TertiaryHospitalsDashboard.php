@@ -112,38 +112,51 @@ class TertiaryHospitalsDashboard
 
         $dated = $from !== '' || $to !== '';
         $people = [];
-        $add = function ($rows) use (&$people) {
+        $add = function (string $key, $rows) use (&$people) {
             foreach ($rows as $row) {
-                $key = $row->district === 'ALL' ? 'ALL' : ($row->district === '' ? self::NO_DISTRICT : $row->district);
                 $people[$key] ??= [0, 0, 0, 0, 0];
                 $people[$key][(int) $row->times - 1] += (int) $row->n;
             }
         };
+        $table = $this->table();
 
         // MySQL's scratch space is raised for these queries only, or the counting spills to disk.
         DB::statement('SET SESSION tmp_table_size = 536870912, max_heap_table_size = 536870912');
         try {
+            // All of Punjab: for all dates from the patients table (one row per patient and DISTRICT); for a date
+            // range the phone index (phone, district, visit_on) is read in phone order, so each patient is counted
+            // as it goes by.
             if (! $dated) {
                 $patients = TertiaryHospitalsSummary::PATIENTS;
-                $add(DB::select("SELECT district, LEAST(calls, 5) AS times, COUNT(*) AS n FROM {$patients} GROUP BY district, times"));
-                $add(DB::select("SELECT 'ALL' AS district, LEAST(c, 5) AS times, COUNT(*) AS n FROM (SELECT SUM(calls) AS c FROM {$patients} GROUP BY phone) AS p GROUP BY times"));
+                $add('ALL', DB::select("SELECT LEAST(c, 5) AS times, COUNT(*) AS n FROM (SELECT SUM(calls) AS c FROM {$patients} GROUP BY phone) AS p GROUP BY times"));
             } else {
-                // The phone index (phone, district, visit_on) is read in phone order, so each patient is counted
-                // as it goes by, whatever the dates.
-                $table = $this->table();
-                $perPhone = fn (bool $byDistrict) => DB::query()
+                $add('ALL', DB::query()
                     ->fromSub(
                         $this->filtered(DB::table(DB::raw("`{$table}` FORCE INDEX (shcme_thf_phone_index)")), ['from' => $from, 'to' => $to])
                             ->whereNotNull('phone')
-                            ->selectRaw(($byDistrict ? "COALESCE(district, '')" : "'ALL'").' AS district, COUNT(*) AS c')
-                            ->groupByRaw($byDistrict ? 'phone, district' : 'phone'),
+                            ->selectRaw('COUNT(*) AS c')
+                            ->groupBy('phone'),
                         'p'
                     )
-                    ->selectRaw('district, LEAST(c, 5) AS times, COUNT(*) AS n')
-                    ->groupBy('district', 'times')
-                    ->get();
-                $add($perPhone(true));
-                $add($perPhone(false));
+                    ->selectRaw('LEAST(c, 5) AS times, COUNT(*) AS n')
+                    ->groupBy('times')
+                    ->get());
+            }
+
+            // Each district: the patients of its hospitals, read from the hospital index (hospital_name, phone,
+            // visit_on), so only that district's calls are read.
+            foreach (array_keys($this->hospitalDistricts()['districts']) as $district) {
+                $add($district, DB::query()
+                    ->fromSub(
+                        $this->filtered(DB::table(DB::raw("`{$table}` FORCE INDEX (shcme_thf_hospital_phone_index)")), ['district' => $district, 'from' => $from, 'to' => $to])
+                            ->whereNotNull('phone')
+                            ->selectRaw('COUNT(*) AS c')
+                            ->groupBy('phone'),
+                        'p'
+                    )
+                    ->selectRaw('LEAST(c, 5) AS times, COUNT(*) AS n')
+                    ->groupBy('times')
+                    ->get());
             }
         } finally {
             DB::statement('SET SESSION tmp_table_size = DEFAULT, max_heap_table_size = DEFAULT');
@@ -183,29 +196,30 @@ class TertiaryHospitalsDashboard
         $daily = TertiaryHospitalsSummary::DAILY;
         $answers = TertiaryHospitalsSummary::ANSWERS;
 
-        // Each hospital in each district, the months of the visits, the Remarks choices and the free medicines
-        // answers, added up for the chosen dates.
+        // Each hospital, the months of the visits, the Remarks choices and the free medicines answers, added up
+        // for the chosen dates. A hospital's calls count under its own district (TertiaryHospitalDistricts), not
+        // under the DISTRICT on the call, which from April 2026 is the patient's home district.
         $hospitals = $this->daily($daily, $from, $to)
-            ->selectRaw('district, hospital_name AS hospital, '.implode(', ', array_map(fn ($field) => "SUM({$field}) AS {$field}", $fields)))
-            ->groupBy('district', 'hospital_name')
+            ->selectRaw('hospital_name AS hospital, '.implode(', ', array_map(fn ($field) => "SUM({$field}) AS {$field}", $fields)))
+            ->groupBy('hospital_name')
             ->get();
 
         $months = $this->daily($daily, $from, $to)
             ->whereNotNull('visit_on')
-            ->selectRaw("district, DATE_FORMAT(visit_on, '%Y-%m') AS month, SUM(calls) AS n")
-            ->groupBy('district', 'month')
+            ->selectRaw("hospital_name AS hospital, DATE_FORMAT(visit_on, '%Y-%m') AS month, SUM(calls) AS n")
+            ->groupBy('hospital_name', 'month')
             ->get();
 
         $remarks = $this->daily($answers, $from, $to)
             ->where('question', 'remarks')
-            ->selectRaw('district, hospital_name AS hospital, MIN(answer) AS label, SUM(n) AS n')
-            ->groupByRaw('district, hospital_name, LOWER(answer)')
+            ->selectRaw('hospital_name AS hospital, MIN(answer) AS label, SUM(n) AS n')
+            ->groupByRaw('hospital_name, LOWER(answer)')
             ->get();
 
         $medicines = $this->daily($answers, $from, $to)
             ->where('question', 'medicines')
-            ->selectRaw('district, MIN(answer) AS label, SUM(n) AS n')
-            ->groupByRaw('district, LOWER(answer)')
+            ->selectRaw('hospital_name AS hospital, MIN(answer) AS label, SUM(n) AS n')
+            ->groupByRaw('hospital_name, LOWER(answer)')
             ->get();
 
         $range = DB::table($daily)
@@ -231,23 +245,21 @@ class TertiaryHospitalsDashboard
         uasort($medicineTotals, fn ($a, $b) => $b['n'] <=> $a['n']);
         $medicineIndex = array_flip(array_keys($medicineTotals));
 
-        // Each hospital once, by its name, whatever DISTRICT its calls give (a file may leave DISTRICT blank). It is
-        // listed under the district most of its calls give.
-        $hospitalName = fn (object $row) => $row->hospital === '' ? 'Hospital not given' : $row->hospital;
-        $hospitalDistricts = [];
-        foreach ($hospitals as $row) {
-            $hospitalDistricts[mb_strtolower($hospitalName($row))][$row->district === '' ? self::NO_DISTRICT : $row->district] = (int) $row->calls + ($row->district === '' ? 0 : PHP_INT_MAX / 4);
-        }
+        // Every hospital in the files, each once, with its district; the page refers to them by their place here.
+        $map = $this->hospitalDistricts();
         $hospitalNames = [];
         $hospitalIndex = [];
-        foreach ($hospitals->map($hospitalName)->unique(fn ($name) => mb_strtolower($name))->sort()->values() as $i => $name) {
-            $districts = $hospitalDistricts[mb_strtolower($name)];
-            arsort($districts);
-            $hospitalNames[] = [$name, array_key_first($districts)];
-            $hospitalIndex[mb_strtolower($name)] = $i;
+        foreach ($map['hospitals'] as $key => $hospital) {
+            $hospitalIndex[$key] = count($hospitalNames);
+            $hospitalNames[] = [$hospital['name'], $hospital['district']];
         }
+        // The hospital (its place) and its district, for a hospital name as written in the files.
+        $place = function (string $name) use ($map, $hospitalIndex) {
+            $key = TertiaryHospitalDistricts::key($name);
 
-        $district = fn (string $name) => $name === '' ? self::NO_DISTRICT : $name;
+            return [$hospitalIndex[$key], $map['hospitals'][$key]['district']];
+        };
+
         $agg = [];
         $group = function (string $key) use (&$agg, $results, $issueTotals, $medicineTotals) {
             $agg[$key] ??= [
@@ -261,19 +273,19 @@ class TertiaryHospitalsDashboard
                 'hosp' => [],
             ];
         };
+        $group('ALL');
 
         foreach ($hospitals as $row) {
-            $name = $district($row->district);
-            $h = $hospitalIndex[mb_strtolower($hospitalName($row))];
+            [$h, $district] = $place($row->hospital);
             $line = [
-                'h' => $h, 'calls' => (int) $row->calls, 'con' => (int) $row->out_connected, 'fb' => (int) $row->fb,
+                'calls' => (int) $row->calls, 'con' => (int) $row->out_connected, 'fb' => (int) $row->fb,
                 'sat' => [(int) $row->sat_yes, (int) $row->sat_no, (int) $row->sat_all],
                 'doc' => [(int) $row->doc_yes, (int) $row->doc_no, (int) $row->doc_all],
                 'med' => [(int) $row->med_yes, (int) $row->med_all],
-                'cat' => array_fill(0, count($issueTotals), 0),
             ];
 
-            foreach (['ALL', $name] as $key) {
+            // All of Punjab and the hospital's district; a hospital's spellings add up into one row.
+            foreach (['ALL', $district] as $key) {
                 $group($key);
                 $g = &$agg[$key];
                 $g['calls'] += $line['calls'];
@@ -285,12 +297,9 @@ class TertiaryHospitalsDashboard
                     $g['sat'][$i] += $line['sat'][$i];
                     $g['doc'][$i] += $line['doc'][$i];
                 }
-                unset($g);
-            }
 
-            // The same hospital may come with its district written in different capitals in different files.
-            if (isset($agg[$name]['hosp'][$h])) {
-                $kept = &$agg[$name]['hosp'][$h];
+                $g['hosp'][$h] ??= ['h' => $h, 'calls' => 0, 'con' => 0, 'fb' => 0, 'sat' => [0, 0, 0], 'doc' => [0, 0, 0], 'med' => [0, 0], 'cat' => array_fill(0, count($issueTotals), 0)];
+                $kept = &$g['hosp'][$h];
                 foreach (['calls', 'con', 'fb'] as $k) {
                     $kept[$k] += $line[$k];
                 }
@@ -299,75 +308,49 @@ class TertiaryHospitalsDashboard
                         $kept[$k][$j] += $n;
                     }
                 }
-                unset($kept);
-            } else {
-                $agg[$name]['hosp'][$h] = $line;
+                unset($kept, $g);
             }
         }
 
         foreach ($remarks as $row) {
-            $name = $district($row->district);
+            [$h, $district] = $place($row->hospital);
             $i = $issueIndex[mb_strtolower($row->label)];
-            $h = $hospitalIndex[mb_strtolower($hospitalName($row))] ?? null;
-            $agg['ALL']['cat'][$i] += (int) $row->n;
-            if (isset($agg[$name])) {
-                $agg[$name]['cat'][$i] += (int) $row->n;
-                if ($h !== null && isset($agg[$name]['hosp'][$h])) {
-                    $agg[$name]['hosp'][$h]['cat'][$i] += (int) $row->n;
+            foreach (['ALL', $district] as $key) {
+                if (isset($agg[$key])) {
+                    $agg[$key]['cat'][$i] += (int) $row->n;
+                    if (isset($agg[$key]['hosp'][$h])) {
+                        $agg[$key]['hosp'][$h]['cat'][$i] += (int) $row->n;
+                    }
                 }
             }
         }
 
         foreach ($medicines as $row) {
+            [, $district] = $place($row->hospital);
             $i = $medicineIndex[mb_strtolower($row->label)];
-            $agg['ALL']['med'][$i] += (int) $row->n;
-            if (isset($agg[$district($row->district)])) {
-                $agg[$district($row->district)]['med'][$i] += (int) $row->n;
+            foreach (['ALL', $district] as $key) {
+                if (isset($agg[$key])) {
+                    $agg[$key]['med'][$i] += (int) $row->n;
+                }
             }
         }
 
         foreach ($months as $row) {
-            foreach (['ALL', $district($row->district)] as $key) {
+            [, $district] = $place($row->hospital);
+            foreach (['ALL', $district] as $key) {
                 if (isset($agg[$key])) {
                     $agg[$key]['months'][$row->month] = ($agg[$key]['months'][$row->month] ?? 0) + (int) $row->n;
                 }
             }
         }
 
-        // Each hospital row as a short list, so the page gets little to read; ALL has every hospital.
-        foreach ($agg as $key => &$g) {
-            if ($key !== 'ALL') {
-                ksort($g['months']);
-                $g['hosp'] = array_values(array_map(fn ($line) => [$line['h'], $line['calls'], $line['con'], $line['fb'], $line['sat'], $line['doc'], $line['med'], $line['cat']], $g['hosp']));
-            }
+        // Each hospital row as a short list, so the page gets little to read.
+        foreach ($agg as &$g) {
+            ksort($g['months']);
+            ksort($g['hosp']);
+            $g['hosp'] = array_values(array_map(fn ($line) => [$line['h'], $line['calls'], $line['con'], $line['fb'], $line['sat'], $line['doc'], $line['med'], $line['cat']], $g['hosp']));
         }
         unset($g);
-
-        $group('ALL');
-        ksort($agg['ALL']['months']);
-        // All of Punjab: each hospital once, its calls in every district added together.
-        $all = [];
-        foreach (array_diff(array_keys($agg), ['ALL']) as $key) {
-            foreach ($agg[$key]['hosp'] as $line) {
-                if (! isset($all[$line[0]])) {
-                    $all[$line[0]] = $line;
-
-                    continue;
-                }
-                $sum = &$all[$line[0]];
-                foreach ([1, 2, 3] as $i) {
-                    $sum[$i] += $line[$i];
-                }
-                foreach ([4, 5, 6, 7] as $i) {
-                    foreach ($line[$i] as $j => $n) {
-                        $sum[$i][$j] += $n;
-                    }
-                }
-                unset($sum);
-            }
-        }
-        ksort($all);
-        $agg['ALL']['hosp'] = array_values($all);
 
         $districts = array_values(array_diff(array_keys($agg), ['ALL']));
         sort($districts);
@@ -378,6 +361,8 @@ class TertiaryHospitalsDashboard
                 'issues' => array_values(array_column($issueTotals, 'label')),
                 'medicines' => array_values(array_column($medicineTotals, 'label')),
                 'hospitals' => $hospitalNames,
+                // Every district with a hospital, for the filter, whatever the dates.
+                'districts' => array_keys($map['districts']),
                 'dated' => ['first' => $range->first, 'last' => $range->last, 'undated' => (int) $range->undated],
                 'few' => 30,
             ],
@@ -391,7 +376,7 @@ class TertiaryHospitalsDashboard
     public function totals(): array
     {
         $row = DB::table(TertiaryHospitalsSummary::DAILY)
-            ->selectRaw('COALESCE(SUM(calls), 0) AS calls, COALESCE(SUM(out_connected), 0) AS connected, COUNT(DISTINCT hospital_name) AS hospitals')
+            ->selectRaw('COALESCE(SUM(calls), 0) AS calls, COALESCE(SUM(out_connected), 0) AS connected')
             ->first();
         $people = $this->people();
 
@@ -399,7 +384,8 @@ class TertiaryHospitalsDashboard
             'calls' => (int) $row->calls,
             'people' => $people === null ? null : array_sum($people['ALL']),
             'connected' => (int) $row->connected,
-            'hospitals' => (int) $row->hospitals,
+            // Each hospital once, whatever its spellings in the files.
+            'hospitals' => count($this->hospitalDistricts()['hospitals']),
         ];
     }
 
@@ -440,7 +426,7 @@ class TertiaryHospitalsDashboard
         $filters = $this->cleanFilters($filters);
 
         $row = $this->daily(TertiaryHospitalsSummary::DAILY, $filters['from'], $filters['to'])
-            ->when($filters['district'] !== '', fn ($query) => $query->where('district', $filters['district'] === self::NO_DISTRICT ? '' : $filters['district']))
+            ->when($filters['district'] !== '', fn ($query) => $query->whereIn('hospital_name', $this->districtHospitals($filters['district'])))
             ->selectRaw('COALESCE(SUM(calls), 0) AS `all`, COALESCE(SUM(out_other), 0) AS other_status, COALESCE(SUM(chk_no_status), 0) AS no_status,
                 COALESCE(SUM(chk_other_answer), 0) AS other_answer, COALESCE(SUM(chk_no_phone), 0) AS no_phone')
             ->first();
@@ -448,17 +434,38 @@ class TertiaryHospitalsDashboard
         return array_map('intval', (array) $row);
     }
 
-    // The page's filters on a query of the calls: the hospital's district, and the patient's visit between two
-    // dates. A date chosen leaves out the calls whose DATE is not a day.
+    // The page's filters on a query of the calls: the hospital's district (the calls of its hospitals), and the
+    // patient's visit between two dates. A date chosen leaves out the calls whose DATE is not a day.
     public function filtered($query, array $filters)
     {
         $filters = $this->cleanFilters($filters);
 
         return $query
-            ->when($filters['district'] === self::NO_DISTRICT, fn ($query) => $query->whereNull('district'))
-            ->when($filters['district'] !== '' && $filters['district'] !== self::NO_DISTRICT, fn ($query) => $query->where('district', $filters['district']))
+            ->when($filters['district'] !== '', function ($query) use ($filters) {
+                $names = $this->districtHospitals($filters['district']);
+                $query->where(function ($query) use ($names) {
+                    // A district with no hospitals (an old link) finds no calls.
+                    $query->whereIn('hospital_name', array_values(array_filter($names, fn ($name) => $name !== '')) ?: [null]);
+                    // The summary tables keep a missing HOSPITAL as ''.
+                    if (in_array('', $names, true)) {
+                        $query->orWhereNull('hospital_name');
+                    }
+                });
+            })
             ->when($filters['from'] !== '', fn ($query) => $query->where('visit_on', '>=', $filters['from']))
             ->when($filters['to'] !== '', fn ($query) => $query->where('visit_on', '<=', $filters['to']));
+    }
+
+    // Each hospital once with its district, worked out from the call files uploaded now (TertiaryHospitalDistricts).
+    public function hospitalDistricts(): array
+    {
+        return app(TertiaryHospitalDistricts::class)->map($this->version());
+    }
+
+    // The hospital names, as written in the files, of a district's hospitals.
+    private function districtHospitals(string $district): array
+    {
+        return $this->hospitalDistricts()['districts'][$district] ?? [];
     }
 
     private function cleanFilters(array $filters): array
@@ -478,7 +485,7 @@ class TertiaryHospitalsDashboard
             ->first();
 
         // The first number changes when the figures are worked out differently, so earlier ones are not used.
-        return md5(json_encode([5, $files]));
+        return md5(json_encode([6, $files]));
     }
 
     // The figures kept for earlier sets of call files are never asked for again.

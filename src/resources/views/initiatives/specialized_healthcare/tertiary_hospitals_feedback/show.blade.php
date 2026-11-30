@@ -116,7 +116,17 @@
         </section>
 
         <section id="hospitals" aria-labelledby="h-hosp">
-            <div class="sec-h"><h2 id="h-hosp">Hospitals</h2><p>Each hospital as named in the call files, under its district. Rates are of the calls that answered each question.</p></div>
+            <div class="sec-h">
+                <div class="sec-h-row">
+                    <h2 id="h-hosp">Hospitals</h2>
+                    {{-- This section only, with every hospital in the table, as a PDF download (see psrp_shared/pdf-export) --}}
+                    <button type="button" class="psrp-pdf-btn" data-pdf-section="hospitals" data-pdf-skip title="Export this section, with every hospital in the table, to PDF">
+                        <i data-lucide="file-down" aria-hidden="true"></i>
+                        <span>Export to PDF</span>
+                    </button>
+                </div>
+                <p>Each hospital as named in the call files, under its district. Rates are of the calls that answered each question.</p>
+            </div>
             <div class="card tablewrap">
                 <div class="tbl-tools">
                     <div class="seg" role="group" aria-label="Sort hospitals">
@@ -141,7 +151,7 @@
                         <span>Export to PDF</span>
                     </button>
                 </div>
-                <p>The district of each hospital, from the call files. Lowest satisfaction first. Click a district to focus the whole page on it. Click a column heading to sort.</p>
+                <p>Each hospital is counted under its own district, worked out from its name and its calls (not the patient's home district). Lowest satisfaction first. Click a district to focus the whole page on it. Click a column heading to sort.</p>
             </div>
             <div class="card tablewrap">
                 <table class="dt" id="dt"></table>

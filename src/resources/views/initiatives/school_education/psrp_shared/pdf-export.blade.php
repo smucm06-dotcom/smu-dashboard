@@ -273,6 +273,9 @@
 
     return (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
       // Measured and copied in one go, while a section is widened, and put back straight after.
+      // "psrp:pdf-start" and "psrp:pdf-end" let a page show a table in full for the copy only
+      // (all its rows, not the first few), and then put it back as it was.
+      root.dispatchEvent(new CustomEvent('psrp:pdf-start'));
       var restore = margin ? widen(root) : function () {};
       var copy;
       try {
@@ -283,6 +286,7 @@
         copy = copyOf(root, null, jobs, pseudo);
       } finally {
         restore();
+        root.dispatchEvent(new CustomEvent('psrp:pdf-end'));
       }
       return Promise.all([fontFaces(), Promise.all(jobs)]).then(function (done) {
         // The page sits beside the sidebar on the screen; in the PDF it starts at the left edge.
