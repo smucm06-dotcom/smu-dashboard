@@ -94,7 +94,7 @@
         </section>
 
         <section id="answers" aria-labelledby="h-ans">
-            <div class="sec-h"><h2 id="h-ans">Answers to the other call questions</h2><p>Each call that reached the patient asked about the doctor and the free medicines. The answers are counted as they were chosen on the call.</p></div>
+            <div class="sec-h"><h2 id="h-ans">Survey questions asked on the call</h2><p>Each call that reached the patient asked about the doctor and the free medicines. The answers are counted as they were chosen on the call.</p></div>
             <div class="g2">
                 <div class="card pad">
                     <h3>Was the doctor's behaviour good?</h3>
@@ -160,18 +160,11 @@
         </section>
 
         <section id="calls" aria-labelledby="h-calls">
-            <div class="sec-h"><h2 id="h-calls">Repeat calls and visit months</h2><p>The same patient may be called more than once, on another visit or because an earlier call did not connect. A phone number is one patient.</p></div>
-            <div class="g2">
-                <div class="card pad">
-                    <h3>How many times each patient was called</h3>
-                    <p class="sub" id="nc-sub"></p>
-                    <div id="nc-rows"></div>
-                </div>
-                <div class="card pad">
-                    <h3>Calls by the month of the patient's visit</h3>
-                    <p class="sub" id="mo-sub"></p>
-                    <div id="mo-rows"></div>
-                </div>
+            <div class="sec-h"><h2 id="h-calls">How many times each beneficiary was called</h2><p>The same patient may be called more than once, on another visit or because an earlier call did not connect. A phone number is one patient.</p></div>
+            <div class="card pad">
+                <h3>How many times each patient was called</h3>
+                <p class="sub" id="nc-sub"></p>
+                <div id="nc-rows"></div>
             </div>
         </section>
     </div>

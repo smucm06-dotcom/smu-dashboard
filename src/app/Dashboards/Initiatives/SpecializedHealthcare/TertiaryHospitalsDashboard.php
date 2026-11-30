@@ -238,18 +238,12 @@ class TertiaryHospitalsDashboard
         $daily = TertiaryHospitalsSummary::DAILY;
         $answers = TertiaryHospitalsSummary::ANSWERS;
 
-        // Each hospital, the months of the visits, the Remarks choices and the free medicines answers, added up
+        // Each hospital, the Remarks choices and the free medicines answers, added up
         // for the chosen dates. A hospital's calls count under its own district (TertiaryHospitalDistricts), not
         // under the DISTRICT on the call, which from April 2026 is the patient's home district.
         $hospitals = $this->daily($daily, $from, $to)
             ->selectRaw('hospital_name AS hospital, '.implode(', ', array_map(fn ($field) => "SUM({$field}) AS {$field}", $fields)))
             ->groupBy('hospital_name')
-            ->get();
-
-        $months = $this->daily($daily, $from, $to)
-            ->whereNotNull('visit_on')
-            ->selectRaw("hospital_name AS hospital, DATE_FORMAT(visit_on, '%Y-%m') AS month, SUM(calls) AS n")
-            ->groupBy('hospital_name', 'month')
             ->get();
 
         $remarks = $this->daily($answers, $from, $to)
@@ -311,7 +305,6 @@ class TertiaryHospitalsDashboard
                 'med' => array_fill(0, count($medicineTotals), 0),
                 'cat' => array_fill(0, count($issueTotals), 0),
                 'ncalls' => [0, 0, 0, 0, 0],
-                'months' => [],
                 'hosp' => [],
             ];
         };
@@ -377,18 +370,8 @@ class TertiaryHospitalsDashboard
             }
         }
 
-        foreach ($months as $row) {
-            [, $district] = $place($row->hospital);
-            foreach (['ALL', $district] as $key) {
-                if (isset($agg[$key])) {
-                    $agg[$key]['months'][$row->month] = ($agg[$key]['months'][$row->month] ?? 0) + (int) $row->n;
-                }
-            }
-        }
-
         // Each hospital row as a short list, so the page gets little to read.
         foreach ($agg as &$g) {
-            ksort($g['months']);
             ksort($g['hosp']);
             $g['hosp'] = array_values(array_map(fn ($line) => [$line['h'], $line['calls'], $line['con'], $line['fb'], $line['sat'], $line['doc'], $line['med'], $line['cat']], $g['hosp']));
         }

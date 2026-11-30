@@ -102,13 +102,8 @@
             <p class="imp-note" id="imp-note"></p>
         </section>
 
-        <section id="issues" aria-labelledby="h-iss">
-            <div class="sec-h"><h2 id="h-iss">Issues students reported</h2><p>Students, counted once each, from their latest call. Shares are of the students who gave feedback (for the bribe question, of the students who were asked it). A few students reported more than one issue.</p></div>
-            <div class="card pad" id="iss-rows"></div>
-        </section>
-
         <section id="answers" aria-labelledby="h-ans">
-            <div class="sec-h"><h2 id="h-ans">Answers to the other call questions</h2><p>Each call asked up to six questions. The bribe question, any other problem, and "Are you satisfied?" are covered above.</p></div>
+            <div class="sec-h"><h2 id="h-ans">Survey questions asked on the call</h2><p>Each call asked up to six questions. The bribe question, any other problem, and "Are you satisfied?" are covered above.</p></div>
             <div class="g2">
                 <div class="card pad">
                     <h3>Has the scholarship reached you?</h3>
@@ -123,6 +118,11 @@
                     <div id="yr-rows" style="margin-top:10px"></div>
                 </div>
             </div>
+        </section>
+
+        <section id="issues" aria-labelledby="h-iss">
+            <div class="sec-h"><h2 id="h-iss">Issues students reported</h2><p>Students, counted once each, from their latest call. Shares are of the students who gave feedback (for the bribe question, of the students who were asked it). A few students reported more than one issue.</p></div>
+            <div class="card pad" id="iss-rows"></div>
         </section>
 
         <section id="unis" aria-labelledby="h-unis">
