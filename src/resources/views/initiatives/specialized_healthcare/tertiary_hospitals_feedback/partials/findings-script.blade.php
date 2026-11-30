@@ -10,7 +10,6 @@
   var esc = function (s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var dl = function (iso) { if (!iso) return ''; var p = iso.split('-'); return Number(p[2]) + ' ' + MN[Number(p[1]) - 1] + ' ' + p[0]; };
-  var ml = function (ym) { var p = ym.split('-'); return MN[Number(p[1]) - 1] + ' ' + p[0]; };
   // The share of yes among the calls that answered yes or no ([yes, no, answered]), or null.
   var rate = function (a) { return a[0] + a[1] ? a[0] / (a[0] + a[1]) * 100 : null; };
   var rtext = function (r) { return r === null ? '&ndash;' : r.toFixed(1) + '%'; };
@@ -34,7 +33,7 @@
   function cur() { return state.district && AGG[state.district] ? state.district : 'ALL'; }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function empty() {
-    return { calls: 0, fb: 0, people: 0, out: {}, sat: [0, 0, 0], doc: [0, 0, 0], med: M.medicines.map(function () { return 0; }), cat: ISS.map(function () { return 0; }), ncalls: [0, 0, 0, 0, 0], months: {}, hosp: [] };
+    return { calls: 0, fb: 0, people: 0, out: {}, sat: [0, 0, 0], doc: [0, 0, 0], med: M.medicines.map(function () { return 0; }), cat: ISS.map(function () { return 0; }), ncalls: [0, 0, 0, 0, 0], hosp: [] };
   }
   // A district chosen that has no calls between the chosen dates shows as empty.
   function group() { return AGG[cur()] || empty(); }
@@ -144,7 +143,7 @@
     uAll = uAllBefore; renderHospitals();
   });
 
-  /* ---------- repeat calls and visit months ---------- */
+  /* ---------- repeat calls ---------- */
   function renderCalls() {
     var g = group(), nc = g.ncalls, nm = Math.max.apply(null, nc.concat([1]));
     if (M.pending) {
@@ -157,11 +156,6 @@
       return '<div class="br sm' + (nc[i] ? '' : ' zero') + '"><div class="lb">' + lab + '</div>' + bar(nc[i], nm, 'a') + '<div class="vl"><b>' + fmt(nc[i]) + '</b><span>' + pct(nc[i], g.people, 0) + '</span></div></div>';
     }).join('');
     }
-    var mo = Object.keys(g.months).sort(), mv = mo.map(function (k) { return g.months[k]; }), mx = Math.max.apply(null, mv.concat([1])), dated = sum(mv);
-    $('mo-sub').innerHTML = fmt(dated) + ' calls whose DATE gives the day of the visit.';
-    $('mo-rows').innerHTML = mo.length ? mo.map(function (k, i) {
-      return '<div class="br sm"><div class="lb">' + ml(k) + '</div>' + bar(mv[i], mx, 'a') + '<div class="vl"><b>' + fmt(mv[i]) + '</b><span>' + pct(mv[i], dated, 0) + '</span></div></div>';
-    }).join('') : '<p class="note">No visit dates in this selection.</p>';
   }
 
   /* ---------- district table ---------- */
@@ -382,11 +376,12 @@
     page.removeAttribute('aria-busy');
     renderAll();
 
-    // The patients are still being counted: ask again in a few seconds, quietly.
+    // The patients are still being counted: ask again quietly, every second for the first 20 seconds (most counts
+    // finish by then), then every 3 seconds so a long count does not keep asking.
     clearTimeout(pollTimer);
     if (M.pending) {
       pollSince = pollSince || Date.now();
-      pollTimer = setTimeout(function () { load(true); }, 3000);
+      pollTimer = setTimeout(function () { load(true); }, Date.now() - pollSince < 20000 ? 1000 : 3000);
     } else {
       pollSince = 0;
     }
