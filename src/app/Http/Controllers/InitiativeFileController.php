@@ -7,10 +7,12 @@ use App\Imports\InitiativeFileImport;
 use App\Imports\SpreadsheetReader;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -71,6 +73,36 @@ class InitiativeFileController extends Controller
             return $this->failed($initiative, $type, $e->getMessage());
         }
 
+        // A report that is already on this page, the very same file even under another name, is not saved
+        // again, so the reports are never counted twice. The page's reports are checked and saved one at a
+        // time, so two copies sent together cannot both get in.
+        $reportLock = null;
+
+        if ($type === InitiativeFile::TYPE_OUR_REPORT) {
+            $reportLock = Cache::lock('initiative-reports:'.$initiative->id, 120);
+
+            try {
+                $reportLock->block(30);
+            } catch (LockTimeoutException) {
+                return $request->expectsJson()
+                    ? response()->json(['message' => 'Other reports are still being saved. Wait a moment, then retry.'], 429)
+                    : $this->failed($initiative, $type, 'Other reports are still being saved. Wait a moment, then try again.');
+            }
+
+            $copy = $this->sameReport($initiative, $upload);
+
+            if ($copy !== null) {
+                $reportLock->release();
+
+                $message = 'Already uploaded on '.$copy->created_at->timezone('Asia/Karachi')->format('j M Y')
+                    .' as "'.$copy->original_name.'", so it was not saved again.';
+
+                return $request->expectsJson()
+                    ? response()->json(['message' => $message, 'duplicate' => true], 409)
+                    : $this->failed($initiative, $type, $message);
+            }
+        }
+
         $file = null;
         $olderResponses = collect();
 
@@ -92,6 +124,7 @@ class InitiativeFileController extends Controller
             });
         } catch (Throwable $e) {
             report($e);
+            $reportLock?->release();
 
             if ($file !== null) {
                 Storage::disk('local')->delete($file->stored_path);
@@ -99,6 +132,8 @@ class InitiativeFileController extends Controller
 
             return $this->failed($initiative, $type, 'The file could not be saved. Please try again.');
         }
+
+        $reportLock?->release();
 
         $replaced = match ($type) {
             InitiativeFile::TYPE_DEPARTMENT_LIST => $this->removeOlderLists($initiative, $file),
@@ -108,6 +143,19 @@ class InitiativeFileController extends Controller
                 ->all(),
             default => [],
         };
+
+        // Upload report takes many PDFs at once: the page sends them one by one in the background, each with
+        // its own progress bar (x-initiative-files), and each is answered here instead of a new page.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $this->savedMessage($upload, $type, $entries, $replaced),
+                'file' => [
+                    'id' => $file->id,
+                    'name' => $file->original_name,
+                    'downloadUrl' => route('initiatives.files.download', [$initiative, $file]),
+                ],
+            ], 201);
+        }
 
         return redirect()
             ->to(route('initiatives.show', $initiative).'#initiative-files')
@@ -144,6 +192,34 @@ class InitiativeFileController extends Controller
                 'type' => $file->type,
                 'message' => $file->original_name.' was deleted.',
             ]);
+    }
+
+    // The page's earliest report that is exactly this file, byte for byte, whatever its name. Sizes are compared
+    // first, so a file's contents are read only when an earlier report has exactly its size.
+    private function sameReport(Initiative $initiative, UploadedFile $upload): ?InitiativeFile
+    {
+        $disk = Storage::disk('local');
+        $size = $upload->getSize();
+        $fingerprint = null;
+
+        $reports = $initiative->files()
+            ->where('type', InitiativeFile::TYPE_OUR_REPORT)
+            ->oldest('id')
+            ->get();
+
+        foreach ($reports as $report) {
+            if (! $disk->exists($report->stored_path) || $disk->size($report->stored_path) !== $size) {
+                continue;
+            }
+
+            $fingerprint ??= hash_file('sha256', $upload->getRealPath());
+
+            if (hash_file('sha256', $disk->path($report->stored_path)) === $fingerprint) {
+                return $report;
+            }
+        }
+
+        return null;
     }
 
     // PDF files are only stored, so nothing here reads their contents.
@@ -279,6 +355,11 @@ class InitiativeFileController extends Controller
 
     private function failed(Initiative $initiative, string $type, string $message)
     {
+        // A file sent in the background gets the reason only; the page shows it beside that file.
+        if (request()->expectsJson()) {
+            return response()->json(['message' => $message], 422);
+        }
+
         return redirect()
             ->to(route('initiatives.show', $initiative).'#initiative-files')
             ->with('initiativeFileError', ['type' => $type, 'message' => $message]);
