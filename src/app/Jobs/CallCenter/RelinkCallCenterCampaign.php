@@ -28,5 +28,8 @@ class RelinkCallCenterCampaign implements ShouldQueue
         if ($linker !== null) {
             DB::transaction(fn () => app($linker)->link());
         }
+
+        // A removed file changes the totals too.
+        ProcessCallCenterUpload::warm(config('call_center.campaigns.'.$initiative?->table_name));
     }
 }

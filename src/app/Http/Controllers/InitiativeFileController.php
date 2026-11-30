@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\CallCenter\CallCenterUploadController;
 use App\Imports\InitiativeFileImport;
 use App\Imports\SpreadsheetReader;
 use App\Models\Initiative;
@@ -123,6 +124,11 @@ class InitiativeFileController extends Controller
     public function destroy(Initiative $initiative, InitiativeFile $file)
     {
         abort_unless($initiative->is_active, 404);
+
+        // A call center calls file can hold lakhs of calls: it is deleted in the background, with a progress bar.
+        if (($background = CallCenterUploadController::deleteInBackground($initiative, $file)) !== null) {
+            return $background;
+        }
 
         try {
             $this->remove($file);

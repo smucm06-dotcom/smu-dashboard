@@ -80,6 +80,11 @@
         if (isset($types[$overriddenType])) {
             $types[$overriddenType] = array_merge($types[$overriddenType], $override);
         }
+
+        // A page that has no such file leaves its button out ('hidden' => true): a campaign with no department list.
+        if (! empty($override['hidden'])) {
+            unset($types[$overriddenType]);
+        }
     }
 
     // The response file whose replies the page uses now. A new CSV or Excel file replaces it.
@@ -548,6 +553,7 @@
 
     .ifile-table .is-numeric {
         text-align: right;
+        white-space: nowrap; /* a number such as 1,018,631 stays on one line */
     }
 
     .ifile-table .is-nowrap {

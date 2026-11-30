@@ -19,6 +19,10 @@ class CallCenterUpload extends Model
     public const PHASE_SAVING = 'saving';
     public const PHASE_LINKING = 'linking';
 
+    // Not an upload: a calls file being deleted in the background (DeleteCallCenterFile), shown with the same
+    // progress bar. rows_total is the file's calls, rows_done those removed so far.
+    public const PHASE_DELETING = 'deleting';
+
     // A running upload that has not moved for this long has stopped (the worker was restarted, say).
     public const STALLED_AFTER_MINUTES = 15;
 

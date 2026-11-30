@@ -11,6 +11,19 @@ class CallCenterServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // A campaign that keeps summary totals takes the file's calls out of them while they are still there.
+        InitiativeFile::deleting(function (InitiativeFile $file) {
+            if ($file->type !== InitiativeFile::TYPE_OUR_VISITS) {
+                return;
+            }
+
+            $summary = config('call_center.campaigns.'.$file->initiative()->value('table_name').'.summary');
+
+            if ($summary !== null && method_exists($summary, 'forgetFile')) {
+                app($summary)->forgetFile($file);
+            }
+        });
+
         // Deleting a calls file removes its calls, and deleting the list unlinks every call, so the calls are
         // linked again: a row that repeated the deleted ones may now be the only copy, for example.
         InitiativeFile::deleted(function (InitiativeFile $file) {
