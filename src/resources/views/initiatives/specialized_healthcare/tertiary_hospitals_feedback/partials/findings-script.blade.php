@@ -382,11 +382,12 @@
     page.removeAttribute('aria-busy');
     renderAll();
 
-    // The patients are still being counted: ask again in a few seconds, quietly.
+    // The patients are still being counted: ask again quietly, every second for the first 20 seconds (most counts
+    // finish by then), then every 3 seconds so a long count does not keep asking.
     clearTimeout(pollTimer);
     if (M.pending) {
       pollSince = pollSince || Date.now();
-      pollTimer = setTimeout(function () { load(true); }, 3000);
+      pollTimer = setTimeout(function () { load(true); }, Date.now() - pollSince < 20000 ? 1000 : 3000);
     } else {
       pollSince = 0;
     }
