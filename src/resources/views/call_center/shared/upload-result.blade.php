@@ -10,7 +10,7 @@
     $links = $result['links'] ?? null;
 
     // A list uploaded before any call file has no calls to count yet.
-    if ($links !== null && $links['counted'] + $links['copies'] + $links['notListed'] === 0) {
+    if ($links !== null && $links['counted'] + ($links['copies'] ?? 0) + $links['notListed'] === 0) {
         $links = null;
     }
 @endphp
@@ -37,7 +37,7 @@
 
             <dl class="psrp-import-counts">
                 <div>
-                    <dt>{{ $isList ? 'Students saved' : 'Rows added' }}</dt>
+                    <dt>{{ $isList ? ($listSavedLabel ?? 'Students saved') : 'Rows added' }}</dt>
                     <dd>{{ $number($result['added'] ?? null) }}</dd>
                 </div>
                 @if ($links !== null)
@@ -45,10 +45,12 @@
                         <dt>Calls counted on the page</dt>
                         <dd>{{ $number($links['counted']) }}</dd>
                     </div>
+                    @isset($links['copies'])
                     <div>
                         <dt>Rows repeating earlier rows</dt>
                         <dd>{{ $number($links['copies']) }}</dd>
                     </div>
+                    @endisset
                     <div>
                         <dt>Calls to people not in the list</dt>
                         <dd>{{ $number($links['notListed']) }}</dd>
@@ -56,7 +58,14 @@
                 @endif
             </dl>
 
-            @if ($links !== null)
+            {{-- A campaign that keeps every call (no repeat rows, no alt phone): its own note --}}
+            @if ($links !== null && ! isset($links['alt_phone']))
+                <p class="psrp-import-note">
+                    <strong>The last two are for every call file on the page.</strong>
+                    Calls were matched to the department's list by CNIC ({{ $number($links['cnic']) }}), else by phone number ({{ $number($links['phone']) }}).
+                    Every call counts on the page, including calls to people not in the list.
+                </p>
+            @elseif ($links !== null)
                 <p class="psrp-import-note">
                     <strong>The last three are for every call file on the page.</strong>
                     Calls were matched to the department's list by CNIC ({{ $number($links['cnic']) }}), by phone number ({{ $number($links['phone']) }})
