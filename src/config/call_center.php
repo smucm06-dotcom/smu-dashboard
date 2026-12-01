@@ -1,10 +1,14 @@
 <?php
 
 use App\Dashboards\Initiatives\HigherEducation\HonhaarDashboard;
+use App\Dashboards\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardDashboard;
 use App\Dashboards\Initiatives\SpecializedHealthcare\TertiaryHospitalsDashboard;
 use App\Imports\Initiatives\HigherEducation\HonhaarCallImport;
 use App\Imports\Initiatives\HigherEducation\HonhaarLinker;
 use App\Imports\Initiatives\HigherEducation\HonhaarStudentListImport;
+use App\Imports\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardCallImport;
+use App\Imports\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardLinker;
+use App\Imports\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardListImport;
 use App\Imports\Initiatives\SpecializedHealthcare\TertiaryHospitalCallImport;
 use App\Models\InitiativeFile;
 
@@ -35,6 +39,17 @@ return [
                 InitiativeFile::TYPE_OUR_VISITS => TertiaryHospitalCallImport::class,
             ],
             'summary' => TertiaryHospitalsDashboard::class,
+        ],
+
+        // CM Punjab Asaan Karobar Card (Industries, Commerce & Investment). Every call counts; the department's
+        // list gives each card holder's district.
+        'ind_asaan_karobar_card' => [
+            'imports' => [
+                InitiativeFile::TYPE_OUR_VISITS => AsaanKarobarCardCallImport::class,
+                InitiativeFile::TYPE_DEPARTMENT_LIST => AsaanKarobarCardListImport::class,
+            ],
+            'linker' => AsaanKarobarCardLinker::class,
+            'summary' => AsaanKarobarCardDashboard::class,
         ],
     ],
 

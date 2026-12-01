@@ -26,6 +26,11 @@ class CallCenterSeeder extends Seeder
                 'name' => 'Tertiary Hospitals Patient Feedback',
                 'table_name' => 'shcme_tertiary_hospitals_feedback',
             ],
+            [
+                'department' => 'IND',
+                'name' => 'CM Punjab Asaan Karobar Card',
+                'table_name' => 'ind_asaan_karobar_card',
+            ],
         ];
 
         DB::transaction(function () use ($campaigns) {

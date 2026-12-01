@@ -21,4 +21,5 @@ return [
     // A call center campaign (see config/call_center.php).
     'hed_honhaar_scholarship' => \App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController::class,
     'shcme_tertiary_hospitals_feedback' => \App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController::class,
+    'ind_asaan_karobar_card' => \App\Http\Controllers\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardController::class,
 ];

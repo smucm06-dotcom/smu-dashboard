@@ -3,6 +3,7 @@
 use App\Http\Controllers\CallCenter\CallCenterController;
 use App\Http\Controllers\CallCenter\CallCenterUploadController;
 use App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController;
+use App\Http\Controllers\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardController;
 use App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,13 @@ Route::prefix('initiatives/{initiative}')->middleware('can:view,initiative')->gr
 
     Route::get('/tertiary-hospitals-feedback/export', [TertiaryHospitalsFeedbackController::class, 'export'])
         ->name('initiatives.tertiary-hospitals-feedback.export');
+
+    // CM Punjab Asaan Karobar Card (Industries, Commerce & Investment)
+    Route::get('/asaan-karobar-card/data', [AsaanKarobarCardController::class, 'data'])
+        ->name('initiatives.asaan-karobar-card.data');
+
+    Route::get('/asaan-karobar-card/export', [AsaanKarobarCardController::class, 'export'])
+        ->name('initiatives.asaan-karobar-card.export');
 
     // The two big uploads, read in the background: admins only, like the other uploads.
     Route::middleware('can:manage,initiative')->group(function () {
