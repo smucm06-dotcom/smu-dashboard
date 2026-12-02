@@ -401,6 +401,13 @@
         background: #FBF5E6;
     }
 
+    /* A call center campaign in the initiatives list. */
+    .um-badge--call {
+        flex-shrink: 0;
+        color: #0F5B66;
+        background: #E6F4F6;
+    }
+
     .um-badge--muted {
         font-weight: 500;
         color: var(--muted);
