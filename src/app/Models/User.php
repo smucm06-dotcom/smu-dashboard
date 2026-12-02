@@ -84,6 +84,19 @@ class User extends Authenticatable
         return $this->departments()->contains($department);
     }
 
+    // A user given call center campaigns and no other initiative: their pages are all in the Call Center
+    // menu, so they start there and the Departments menu has nothing for them.
+    public function opensOnlyCallCenter(): bool
+    {
+        if ($this->isAdmin()) {
+            return false;
+        }
+
+        $active = fn () => Initiative::where('is_active', true)->visibleTo($this);
+
+        return $active()->callCenter()->exists() && ! $active()->withoutCallCenter()->exists();
+    }
+
     public function canOpenInitiative(Initiative $initiative): bool
     {
         return $this->permissions->contains('initiative_id', $initiative->id);

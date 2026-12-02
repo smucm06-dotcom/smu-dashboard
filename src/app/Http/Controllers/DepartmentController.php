@@ -17,6 +17,10 @@ class DepartmentController extends Controller
 
         // A department user sees only their own departments, and goes straight to it when they have one.
         if (! $user->isAdmin()) {
+            if ($user->opensOnlyCallCenter()) {
+                return redirect()->route('call-center.index');
+            }
+
             $mine = $user->departments();
 
             abort_if($mine->isEmpty(), 403);

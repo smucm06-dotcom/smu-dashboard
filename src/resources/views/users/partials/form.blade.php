@@ -141,12 +141,17 @@
                                     </div>
 
                                     @foreach ($role->department->initiatives as $initiative)
-                                        <label class="um-option" data-search="{{ \Illuminate\Support\Str::lower($initiative->shortName().' '.$initiative->name) }}">
+                                        {{-- A call center campaign opens from the Call Center menu, so it is marked here. --}}
+                                        @php $isCampaign = \App\Support\CallCenterCampaigns::includes($initiative); @endphp
+                                        <label class="um-option" data-search="{{ \Illuminate\Support\Str::lower($initiative->shortName().' '.$initiative->name.($isCampaign ? ' call center' : '')) }}">
                                             <input type="checkbox" name="permissions[]" value="{{ $initiative->permission->id }}" data-label="{{ $initiative->shortName() }}" @checked(in_array($initiative->permission->id, $selectedPermissions, true))>
                                             <span class="um-option-text">
                                                 <strong>{{ $initiative->shortName() }}</strong>
                                                 <small>{{ $initiative->name }}</small>
                                             </span>
+                                            @if ($isCampaign)
+                                                <span class="um-badge um-badge--call" title="Opens from the Call Center menu">Call center</span>
+                                            @endif
                                             @unless ($initiative->is_active)
                                                 <span class="um-badge um-badge--muted">Inactive</span>
                                             @endunless
