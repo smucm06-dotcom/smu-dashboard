@@ -78,6 +78,15 @@
                 <a href="{{ route('departments.index') }}" class="empty-back">
                     Back to Departments
                 </a>
+            @elseif ($department->initiatives()->callCenter()->where('is_active', true)->visibleTo(auth()->user())->exists())
+                {{-- This department's campaigns given to the user are on the Call Center menu. --}}
+                <p>
+                    Your call center campaigns for this department
+                    open from the Call Center menu.
+                </p>
+                <a href="{{ route('call-center.index') }}" class="empty-back">
+                    Open Call Center
+                </a>
             @else
                 <p>
                     No initiatives have been given to your account yet.

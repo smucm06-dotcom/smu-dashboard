@@ -29,9 +29,13 @@
         // Shown to admins, and to users given at least one campaign.
         $user = auth()->user();
         $showCallCenter = $user !== null && ($user->isAdmin() || \App\Models\Initiative::callCenter()->where('is_active', true)->visibleTo($user)->exists());
+
+        // A user given only call center campaigns has nothing under Departments.
+        $showDepartments = $user === null || ! $user->opensOnlyCallCenter();
     @endphp
 
     <nav class="sidebar-nav" aria-label="Main navigation">
+        @if ($showDepartments)
         <a href="{{ route('departments.index') }}"
            title="Departments"
            class="nav-link {{ request()->routeIs('departments.*', 'initiatives.*') && ! $onCallCenter ? 'active' : '' }}"
@@ -39,6 +43,7 @@
             <span class="nav-icon"><i data-lucide="building-2"></i></span>
             <span class="nav-label">Departments</span>
         </a>
+        @endif
 
         @if ($showCallCenter)
             <a href="{{ route('call-center.index') }}"
