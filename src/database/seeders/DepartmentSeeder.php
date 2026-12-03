@@ -50,6 +50,7 @@ class DepartmentSeeder extends Seeder
             ['code' => 'ULD', 'name' => 'Urban & Local Development'],
             ['code' => 'WDD', 'name' => 'Women Development'],
             ['code' => 'WASA', 'name' => 'Water & Sanitation Agency'],
+            ['code' => 'BOR', 'name' => 'Punjab Board of Revenue'],
         ];
 
         $records = array_map(static fn (array $department): array => [

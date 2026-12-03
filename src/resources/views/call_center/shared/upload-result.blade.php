@@ -58,8 +58,15 @@
                 @endif
             </dl>
 
+            {{-- A campaign matched by CNIC only (Board of Revenue Arazi Record Centers): its own note --}}
+            @if ($links !== null && ! isset($links['phone']))
+                <p class="psrp-import-note">
+                    <strong>The last two are for every call file on the page.</strong>
+                    Calls were matched to the department's list by CNIC ({{ $number($links['cnic']) }}).
+                    Every call counts on the page, including calls to people not in the list.
+                </p>
             {{-- A campaign that keeps every call (no repeat rows, no alt phone): its own note --}}
-            @if ($links !== null && ! isset($links['alt_phone']))
+            @elseif ($links !== null && ! isset($links['alt_phone']))
                 <p class="psrp-import-note">
                     <strong>The last two are for every call file on the page.</strong>
                     Calls were matched to the department's list by CNIC ({{ $number($links['cnic']) }}), else by phone number ({{ $number($links['phone']) }}).

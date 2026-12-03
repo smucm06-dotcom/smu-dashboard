@@ -51,6 +51,17 @@ return [
             'linker' => AsaanKarobarCardLinker::class,
             'summary' => AsaanKarobarCardDashboard::class,
         ],
+
+        // Board of Revenue Arazi Record Centers (Punjab Board of Revenue). Every call counts; the department's
+        // list of citizens who used the centers fills in a call's missing mauza (same CNIC).
+        'bor_arazi_record_centers' => [
+            'imports' => [
+                InitiativeFile::TYPE_OUR_VISITS => \App\Imports\Initiatives\BoardOfRevenue\AraziRecordCenterCallImport::class,
+                InitiativeFile::TYPE_DEPARTMENT_LIST => \App\Imports\Initiatives\BoardOfRevenue\AraziRecordCenterListImport::class,
+            ],
+            'linker' => \App\Imports\Initiatives\BoardOfRevenue\AraziRecordCenterLinker::class,
+            'summary' => \App\Dashboards\Initiatives\BoardOfRevenue\AraziRecordCentersDashboard::class,
+        ],
     ],
 
     // A run of at least this many rows that repeats earlier rows, one after another and in the same order,
