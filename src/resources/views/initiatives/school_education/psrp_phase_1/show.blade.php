@@ -177,6 +177,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 @include('initiatives.school_education.psrp_phase_1.partials.findings-script')
+@include('initiatives.school_education.psrp_shared.filterbar-one-row')
 @include('initiatives.school_education.psrp_shared.records-script')
 @include('initiatives.school_education.psrp_shared.pdf-export')
 @endpush

@@ -266,6 +266,47 @@ body { background: #eef5f0; }
   .topbar-stat-label { display: block; }
   .topbar-stat-label::before { display: flex; width: 14px; height: 14px; font-size: 8.5px; margin-bottom: 3px; }
 }
+/* The cards stay even (the user, 3 Dec 2026): every figure sits on the same line across the row, whatever
+   its label's length, and a label breaks only between words, never inside one. A narrow card puts its
+   number above the label, so the words get the card's full width. */
+/* Each card shares the row's lines (subgrid): label, figure, line under it, extra line. So every label
+   line, figure and line under it sits at the same height in all the cards of a row. The row of cards is
+   the container the sizes below are measured on: a card itself cannot be one, or it could not share
+   the lines. */
+.topbar-stats-grid { container: topbar-stats / inline-size; }
+.topbar-stats-grid > .topbar-stat-card.topbar-stat-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; container: none; }
+.topbar-stat-card > * { min-width: 0; }
+.topbar-stat-label { align-self: start; overflow-wrap: break-word; word-break: normal; }
+.topbar-stat-value { align-self: start; }
+/* Narrow cards (under about 150px): the number goes above the label, so the words get the card's full
+   width. Five or more cards reach that at 790px of row, four or fewer at 630px. */
+@container topbar-stats (max-width: 790px) {
+  .topbar-stats-grid:has(> :nth-child(5)) .topbar-stat-label { display: block; letter-spacing: 0; }
+  .topbar-stats-grid:has(> :nth-child(5)) .topbar-stat-label::before { display: flex; width: 16px; height: 16px; font-size: 9.5px; margin-bottom: 4px; }
+}
+@container topbar-stats (max-width: 630px) {
+  .topbar-stats-grid:not(:has(> :nth-child(5))) .topbar-stat-label { display: block; letter-spacing: 0; }
+  .topbar-stats-grid:not(:has(> :nth-child(5))) .topbar-stat-label::before { display: flex; width: 16px; height: 16px; font-size: 9.5px; margin-bottom: 4px; }
+}
+/* Very narrow cards (under about 96px): a smaller label and no line under the figure. */
+@container topbar-stats (max-width: 520px) {
+  .topbar-stats-grid:has(> :nth-child(5)) .topbar-stat-label { font-size: 8.5px; }
+  .topbar-stats-grid:has(> :nth-child(5)) .topbar-stat-info { display: none; }
+}
+@container topbar-stats (max-width: 414px) {
+  .topbar-stats-grid:not(:has(> :nth-child(5))) .topbar-stat-label { font-size: 8.5px; }
+  .topbar-stats-grid:not(:has(> :nth-child(5))) .topbar-stat-info { display: none; }
+}
+/* The narrowest cards (a word may not fit its line): a little less padding, and a long word is
+   hyphenated properly ("Benefi-ciaries") rather than cut anywhere. */
+@container topbar-stats (max-width: 520px) {
+  .topbar-stats-grid:has(> :nth-child(5)) > .topbar-stat-card { padding-left: 8px; padding-right: 8px; }
+  .topbar-stats-grid:has(> :nth-child(5)) .topbar-stat-label { hyphens: auto; -webkit-hyphens: auto; }
+}
+@container topbar-stats (max-width: 414px) {
+  .topbar-stats-grid:not(:has(> :nth-child(5))) > .topbar-stat-card { padding-left: 8px; padding-right: 8px; }
+  .topbar-stats-grid:not(:has(> :nth-child(5))) .topbar-stat-label { hyphens: auto; -webkit-hyphens: auto; }
+}
 .psrp-findings .fg { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .psrp-findings .fb-meta { display: flex; align-items: center; flex: 1 1 auto; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .psrp-findings .ctl { max-width: 100%; }
@@ -279,6 +320,22 @@ body { background: #eef5f0; }
 .psrp-findings.filterbar .nav a { padding-left: clamp(0px, calc((100cqi - var(--nav-text, 420px)) / var(--nav-pads, 12)), 10px); padding-right: clamp(0px, calc((100cqi - var(--nav-text, 420px)) / var(--nav-pads, 12)), 10px); }
 @container psrp (min-width: 721px) {
   .psrp-findings.filterbar .fb-meta { container: filterMeta / inline-size; }
+  /* "More" never shrinks onto the filters: the link area is always at least as wide as "More"; the links
+     beside it go under "More" first, then the filters give up room. */
+  .psrp-findings.filterbar .psrp-wrap .fb-meta:has(.nav-more:not([hidden])) { min-width: 84px; }
+  /* Dates stay readable: they keep their full width and the lists give up room instead. */
+  .psrp-findings.filterbar .psrp-wrap .fg:has(input[type=date]) { flex: none; }
+  .psrp-findings.filterbar .fg input[type=date].ctl { flex: none; width: auto; min-width: 0; }
+  .psrp-findings.filterbar .fg select.ctl { min-width: 84px; }
+}
+/* Four filters (Zone and District) on a narrow laptop screen: the smaller filters phones have, so all four
+   and "More" fit on the one line. */
+@container psrp (min-width: 721px) and (max-width: 1100px) {
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) { gap: 8px; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) .fg { gap: 5px; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) .fg label { font-size: 12.5px; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) .fg .ctl { font-size: 13px; padding: 5px 4px; min-height: 32px; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) label[for="f-zone"], .psrp-findings.filterbar .psrp-wrap:has(#f-zone) label[for="f-district"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* Phones have no links in the bar, so it holds the filters only. */
 @container psrp (max-width: 720px) {
@@ -292,12 +349,37 @@ body { background: #eef5f0; }
 .psrp-findings .verdict:empty { min-height: 66px; }
 
 @container psrp (max-width: 720px) {
-  /* Three filters would cover too much of a phone screen if they stayed on it. */
-  .psrp-findings.filterbar { position: static; }
+  /* Phones and narrow windows: the bar stays at the top on one row, like on wider screens, and fits the
+     screen with no sideways scrolling (the user, 3 Dec 2026). The filters share the row and shrink to fit.
+     Zone and District lose their visible label, since the list itself reads "All zones" / "All districts"
+     (screen readers still hear it); From and To keep theirs. */
+  .psrp-findings.filterbar .psrp-wrap { flex-wrap: nowrap; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+  .psrp-findings.filterbar .fg { flex: 1 1 0; min-width: 0; gap: 4px; }
+  .psrp-findings.filterbar .fg label { flex: none; font-size: 12.5px; }
+  .psrp-findings.filterbar label[for="f-zone"], .psrp-findings.filterbar label[for="f-district"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .psrp-findings.filterbar .fg .ctl { flex: 1 1 auto; width: 100%; min-width: 0; font-size: 13px; padding: 5px 4px; min-height: 32px; }
+  .psrp-findings.filterbar .psrp-wrap .fg:has(input[type=date]) { flex: none; }
+  .psrp-findings.filterbar .fg input[type=date].ctl { flex: none; width: auto; }
+  .psrp-findings.filterbar #f-clear { flex: none; white-space: nowrap; font-size: 13px; }
   .psrp-findings .fg { flex: 1 1 100%; }
   .psrp-findings .fg label { flex: 0 0 58px; }
   .psrp-findings .fg .ctl { flex: 1 1 auto; width: 100%; min-width: 0; }
   .psrp-findings .link { min-height: 32px; }
+}
+/* Phones: the filters take two compact lines (still at the top), two filters to a line, so every date stays
+   readable. A page with three filters has District on the first line and the two dates on the second. */
+@container psrp (max-width: 560px) {
+  .psrp-findings.filterbar .psrp-wrap { flex-wrap: wrap; row-gap: 6px; }
+  .psrp-findings.filterbar .fg { flex: 1 1 40%; }
+  .psrp-findings.filterbar .fg:first-child:has(#f-district) { flex-basis: 100%; }
+  .psrp-findings.filterbar .psrp-wrap .fg:has(input[type=date]) { flex: 1 1 40%; }
+  .psrp-findings.filterbar .fg input[type=date].ctl { flex: 1 1 auto; width: 100%; min-width: 122px; }
+}
+/* Four filters (Zone and District) need a little more room, so they take the two lines a bit sooner. */
+@container psrp (min-width: 561px) and (max-width: 680px) {
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) { flex-wrap: wrap; row-gap: 6px; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) .fg { flex: 1 1 40%; }
+  .psrp-findings.filterbar .psrp-wrap:has(#f-zone) .fg input[type=date].ctl { flex: 1 1 auto; width: 100%; min-width: 122px; }
 }
 
 @container psrp (max-width: 900px) {
@@ -308,11 +390,6 @@ body { background: #eef5f0; }
 @container psrp (max-width: 420px) {
   /* Gives the issue names more room on the smallest phones. */
   .psrp-findings .irow { grid-template-columns: minmax(0, 1fr) 54px 54px; gap: 6px; }
-}
-
-/* On very short screens only the banner stays, or the page would have no room left. */
-@media (max-height: 600px) {
-  .psrp-findings.filterbar { position: static; }
 }
 
 @media (prefers-reduced-motion: reduce) {

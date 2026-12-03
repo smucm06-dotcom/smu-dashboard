@@ -99,11 +99,7 @@
 
 /* The one-row filter bar (filters and section links together) is in the shared findings styles. */
 
-/* Four filters wrap to three or four rows here, which would cover too much of the screen
-   under the taller banner if they stayed on it. */
-@container psrp (max-width: 900px) {
-  .psrp-findings.filterbar { position: static; }
-}
+/* The filter bar stays at the top on the same screens as on every other initiative page (shared styles). */
 @container psrp (max-width: 1100px) {
   .psrp-findings .tiles { grid-template-columns: repeat(2, 1fr); }
   .psrp-findings .g2 { grid-template-columns: minmax(0, 1fr); }
