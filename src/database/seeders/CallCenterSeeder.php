@@ -31,6 +31,11 @@ class CallCenterSeeder extends Seeder
                 'name' => 'CM Punjab Asaan Karobar Card',
                 'table_name' => 'ind_asaan_karobar_card',
             ],
+            [
+                'department' => 'BOR',
+                'name' => 'Board of Revenue Arazi Record Centers',
+                'table_name' => 'bor_arazi_record_centers',
+            ],
         ];
 
         DB::transaction(function () use ($campaigns) {

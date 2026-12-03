@@ -378,4 +378,8 @@ return [
 
     // Women Development (WDD)
     'wdd_day_care_centers_punjab' => 'Day Care Centers',
+
+    // Punjab Board of Revenue (BOR)
+    // The call center campaign for the Arazi Record Centers (CallCenterSeeder).
+    'bor_arazi_record_centers' => 'Arazi Record Centers',
 ];

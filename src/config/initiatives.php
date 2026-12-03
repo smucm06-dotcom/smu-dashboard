@@ -22,4 +22,5 @@ return [
     'hed_honhaar_scholarship' => \App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController::class,
     'shcme_tertiary_hospitals_feedback' => \App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController::class,
     'ind_asaan_karobar_card' => \App\Http\Controllers\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardController::class,
+    'bor_arazi_record_centers' => \App\Http\Controllers\Initiatives\BoardOfRevenue\AraziRecordCentersController::class,
 ];
