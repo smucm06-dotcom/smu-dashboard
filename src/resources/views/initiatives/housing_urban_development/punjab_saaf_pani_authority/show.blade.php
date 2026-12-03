@@ -236,6 +236,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 @include('initiatives.housing_urban_development.punjab_saaf_pani_authority.partials.findings-script')
+@include('initiatives.school_education.psrp_shared.filterbar-one-row')
 @include('initiatives.school_education.psrp_shared.records-script')
 @include('initiatives.school_education.psrp_shared.pdf-export')
 @endpush
