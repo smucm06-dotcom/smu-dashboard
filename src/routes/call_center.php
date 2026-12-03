@@ -38,6 +38,13 @@ Route::prefix('initiatives/{initiative}')->middleware('can:view,initiative')->gr
     Route::get('/asaan-karobar-card/export', [AsaanKarobarCardController::class, 'export'])
         ->name('initiatives.asaan-karobar-card.export');
 
+    // Board of Revenue Arazi Record Centers (Punjab Board of Revenue)
+    Route::get('/arazi-record-centers/data', [\App\Http\Controllers\Initiatives\BoardOfRevenue\AraziRecordCentersController::class, 'data'])
+        ->name('initiatives.arazi-record-centers.data');
+
+    Route::get('/arazi-record-centers/export', [\App\Http\Controllers\Initiatives\BoardOfRevenue\AraziRecordCentersController::class, 'export'])
+        ->name('initiatives.arazi-record-centers.export');
+
     // The two big uploads, read in the background: admins only, like the other uploads.
     Route::middleware('can:manage,initiative')->group(function () {
         Route::post('/call-center/uploads', [CallCenterUploadController::class, 'store'])
