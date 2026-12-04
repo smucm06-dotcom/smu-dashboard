@@ -36,6 +36,11 @@ class CallCenterSeeder extends Seeder
                 'name' => 'Board of Revenue Arazi Record Centers',
                 'table_name' => 'bor_arazi_record_centers',
             ],
+            [
+                'department' => 'HUDPHE',
+                'name' => 'Apni Chhat Apna Ghar',
+                'table_name' => 'hudphe_apni_chhat_apna_ghar',
+            ],
         ];
 
         DB::transaction(function () use ($campaigns) {
