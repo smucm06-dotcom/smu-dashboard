@@ -45,6 +45,13 @@ Route::prefix('initiatives/{initiative}')->middleware('can:view,initiative')->gr
     Route::get('/arazi-record-centers/export', [\App\Http\Controllers\Initiatives\BoardOfRevenue\AraziRecordCentersController::class, 'export'])
         ->name('initiatives.arazi-record-centers.export');
 
+    // Apni Chhat Apna Ghar (Housing Urban Development & Public Health Engineering)
+    Route::get('/apni-chhat-apna-ghar/data', [\App\Http\Controllers\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharController::class, 'data'])
+        ->name('initiatives.apni-chhat-apna-ghar.data');
+
+    Route::get('/apni-chhat-apna-ghar/export', [\App\Http\Controllers\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharController::class, 'export'])
+        ->name('initiatives.apni-chhat-apna-ghar.export');
+
     // The two big uploads, read in the background: admins only, like the other uploads.
     Route::middleware('can:manage,initiative')->group(function () {
         Route::post('/call-center/uploads', [CallCenterUploadController::class, 'store'])

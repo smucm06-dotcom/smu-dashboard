@@ -64,6 +64,7 @@ CSV;
         Department::create(['code' => 'HED', 'name' => 'Higher Education']);
         Department::create(['code' => 'SHCME', 'name' => 'Specialized Healthcare & Medical Education']);
         Department::create(['code' => 'BOR', 'name' => 'Punjab Board of Revenue']);
+        Department::create(['code' => 'HUDPHE', 'name' => 'Housing Urban Development & Public Health Engineering']);
         $this->seed(CallCenterSeeder::class);
         $this->seed(AccessControlSeeder::class);
 
