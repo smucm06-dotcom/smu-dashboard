@@ -12,17 +12,21 @@ use Illuminate\Support\Carbon;
 class SchoolMealDashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 3;
+    private const DATA_VERSION = 4;
 
     // The visit form's "main issues", one Yes/No column each, under the design's codes. The form's
     // two wordings of the large-stock choice ("too much stock received" and "a large portion of the
     // stock was received") are one column in the visit file, the design's "too much milk stock".
+    // The last three were added to the form in December 2026; earlier visits left them blank.
     private const ISSUES = [
         'clean' => 'poor_cleanliness',
         'dump' => 'lack_of_disposal_facilities',
         'store' => 'inadequate_storage_facilities',
         'home' => 'milk_used_for_households',
         'over' => 'large_portion_of_stock_received',
+        'lowatt' => 'low_student_attendance',
+        'toilet' => 'unusable_dirty_toilets',
+        'nofurn' => 'lack_of_furniture',
     ];
 
     // A letter's own visit is the latest up to this many days before it.

@@ -38,8 +38,13 @@
     { id: 'clean', label: 'School not clean', why: 'Hygiene', base: askedBase('clean'), f: function (v) { return has(v, 'clean'); } },
     { id: 'dump', label: 'No place to dump used milk packs', why: 'Litter', base: askedBase('dump'), f: function (v) { return has(v, 'dump'); } },
     { id: 'store', label: 'Poor storage for milk packs', why: 'Stock at risk', base: askedBase('store'), f: function (v) { return has(v, 'store'); } },
+    // Added to the visit form in December 2026. Earlier visits did not ask, so each share is out of
+    // the visits that answered.
+    { id: 'toilet', label: 'Toilets unusable or dirty', why: 'Hygiene', base: askedBase('toilet'), f: function (v) { return has(v, 'toilet'); } },
+    { id: 'nofurn', label: 'Lack of furniture', why: 'Classrooms', base: askedBase('nofurn'), f: function (v) { return has(v, 'nofurn'); } },
     { id: 'gap', label: 'Stock record does not add up', why: 'Received ≠ given out + expired + in stock, off by over 5%', base: function (v) { return gapBad(v) !== null; }, f: function (v) { return gapBad(v) === true; } },
-    { id: 'att', label: 'Fewer than 3 in 4 students present', why: 'Attendance', base: function (v) { return v.op && rate(v.sp, v.en) !== null; }, f: function (v) { var x = v.op ? rate(v.sp, v.en) : null; return x !== null && x < 0.75; } },
+    { id: 'att', label: 'Less than 75% of students present', why: 'Attendance', base: function (v) { return v.op && rate(v.sp, v.en) !== null; }, f: function (v) { var x = v.op ? rate(v.sp, v.en) : null; return x !== null && x < 0.75; } },
+    { id: 'lowatt', label: 'Low student attendance noted', why: 'Field team\'s view', base: askedBase('lowatt'), f: function (v) { return has(v, 'lowatt'); } },
     { id: 'unsat', label: 'Rated unsatisfactory overall', why: 'Field team\'s rating', base: function (v) { return !!v.rt; }, f: function (v) { return v.rt === 'U'; } },
     { id: 'expd', label: 'Milk packs expired at the school', why: 'Wasted', f: function (v) { return v.ex > 0; } },
     { id: 'over', label: 'Too much milk stock received', why: 'Risk of expiry', base: askedBase('over'), f: function (v) { return has(v, 'over'); } },
@@ -47,7 +52,7 @@
   ];
   var FI = {}; FIND.forEach(function (f) { FI[f.id] = f; });
   var TILES = ['nostock', 'late', 'qual', 'harm', 'exprec', 'home', 'clean', 'dump'];
-  var OTHER = ['store', 'gap', 'att', 'unsat', 'expd', 'over', 'closed'];
+  var OTHER = ['store', 'toilet', 'nofurn', 'gap', 'att', 'lowatt', 'unsat', 'expd', 'over', 'closed'];
 
   // What an issue in an SMU letter is about, as the server groups it, and how a later visit shows
   // whether it is still there.
@@ -58,12 +63,21 @@
       seen: function (v) { return v.ql === null ? null : (v.ql === 0 || v.hm === 1 || v.ers === 1); }, what: function (v) { return v.ql === 0 ? 'quality not satisfactory' : v.hm === 1 ? 'students fell ill' : 'expired stock received'; } },
     { id: 'misuse', short: 'misuse and poor storage', label: 'Milk stored off-site, misused or not given out', chk: 'Milk stored properly, not taken home',
       seen: function (v) { return v.op ? anyOf(v, ['home', 'store']) : null; }, what: function (v) { return has(v, 'home') ? 'milk taken home' : 'poor storage'; } },
-    { id: 'clean', short: 'poor cleanliness', label: 'Cleanliness, building and used packs', chk: 'School clean, used packs disposed of',
-      seen: function (v) { return v.op ? anyOf(v, ['clean', 'dump']) : null; }, what: function (v) { return has(v, 'clean') ? 'school not clean' : 'no place to dump used packs'; } },
-    { id: 'staff', short: 'low attendance', label: 'Teachers, attendance and discipline', chk: 'At least 3 in 4 students and staff present',
-      seen: function (v) { var a = v.op ? rate(v.sp, v.en) : null; if (a === null) return null; var b = v.st && v.sx !== null ? v.sx / v.st : 0; return a < 0.75 || b > 0.25; },
-      what: function (v) { return rate(v.sp, v.en) < 0.75 ? Math.round(rate(v.sp, v.en) * 100) + '% of students present' : v.sx + ' of ' + v.st + ' staff absent'; } },
-    { id: 'furn', short: 'furniture', label: 'Furniture and classroom space', chk: 'Not checked by the visit form', seen: function () { return null; } },
+    // Toilets, low attendance and furniture were added to the form in December 2026. A visit from
+    // before reads exactly as it did then.
+    { id: 'clean', short: 'poor cleanliness', label: 'Cleanliness, building and used packs', chk: 'School and toilets clean, used packs disposed of',
+      seen: function (v) { if (!v.op) return null; var x = anyOf(v, ['clean', 'dump']); return x === true || has(v, 'toilet') ? true : x; },
+      what: function (v) { return has(v, 'clean') ? 'school not clean' : has(v, 'toilet') ? 'toilets unusable or dirty' : 'no place to dump used packs'; } },
+    { id: 'staff', short: 'low attendance', label: 'Teachers, attendance and discipline', chk: 'At least 75% of students and staff present',
+      seen: function (v) {
+        if (!v.op) return null;
+        if (has(v, 'lowatt')) return true;
+        var a = rate(v.sp, v.en); if (a === null) return asked(v, 'lowatt') ? false : null;
+        var b = v.st && v.sx !== null ? v.sx / v.st : 0; return a < 0.75 || b > 0.25;
+      },
+      what: function (v) { var a = rate(v.sp, v.en); return a !== null && a < 0.75 ? Math.round(a * 100) + '% of students present' : v.st && v.sx !== null && v.sx / v.st > 0.25 ? v.sx + ' of ' + v.st + ' staff absent' : 'low student attendance noted'; } },
+    { id: 'furn', short: 'furniture', label: 'Furniture and classroom space', chk: 'Enough furniture for students',
+      seen: function (v) { return v.op && asked(v, 'nofurn') ? has(v, 'nofurn') : null; }, what: function () { return 'lack of furniture'; } },
     { id: 'other', short: 'other points', label: 'Other points', chk: 'Not checked by the visit form', seen: function () { return null; } }
   ];
   var TPI = {}; TOPIC.forEach(function (t) { TPI[t.id] = t; });
@@ -85,6 +99,10 @@
     { k: 'clean', label: 'School clean', ok: function (v) { return v.op && asked(v, 'clean') ? !has(v, 'clean') : null; } },
     { k: 'dump', label: 'Used milk packs disposed of', ok: function (v) { return v.op && asked(v, 'dump') ? !has(v, 'dump') : null; } },
     { k: 'store', label: 'Milk packs stored properly', ok: function (v) { return v.op && asked(v, 'store') ? !has(v, 'store') : null; } },
+    // Compared only where both visits answered, so they show once a school has two such visits.
+    { k: 'toilet', label: 'Toilets usable and clean', ok: function (v) { return v.op && asked(v, 'toilet') ? !has(v, 'toilet') : null; } },
+    { k: 'furn', label: 'Enough furniture', ok: function (v) { return v.op && asked(v, 'nofurn') ? !has(v, 'nofurn') : null; } },
+    { k: 'lowatt', label: 'No low attendance noted', ok: function (v) { return v.op && asked(v, 'lowatt') ? !has(v, 'lowatt') : null; } },
     { k: 'att', label: 'Students present', rate: true }
   ];
 
@@ -164,7 +182,10 @@
       s.f.forEach(function (id) { o.find[id]++; });
       if (v.rt) { o.rt[v.rt]++; o.rated++; }
       if (v.lag !== null) { o.lagN++; LAG.forEach(function (t) { if (t.f(v.lag)) o.lag[t.id]++; }); }
-      var d = dos(v); if (d !== null) { o.dosN++; DOS.forEach(function (t) { if (t.f(d)) o.dos[t.id]++; }); }
+      // A school with no milk in stock has none left, even when its visit did not record how many
+      // students get milk, so "None left" is the same count as "No milk in stock on the visit day".
+      var d = dos(v); if (d === null && v.op && v.sk === 0) d = 0;
+      if (d !== null) { o.dosN++; DOS.forEach(function (t) { if (t.f(d)) o.dos[t.id]++; }); }
       if (v.op && v.rc !== null && v.dg !== null && v.ex !== null && v.sk !== null) { o.rc += v.rc; o.dg += v.dg; o.ex += v.ex; o.sk += v.sk; o.pk++; }
       if (v.op) {
         o.open++;
@@ -213,7 +234,7 @@
     setCard('c-revisit', o.twice, o.twice ? pl(o.twice, 'school', 'schools') + ' checked a second time' : 'No school checked again yet');
   }
 
-  /* The three Impact cards, at the top of "What changed after the SMU visits" */
+  /* The three Impact cards, at the top of the Impact section */
   function renderImpact(o) {
     var acted = o.types.fixed, txt = '';
     if (o.saSch) txt += 'Action on staff at ' + pl(o.saSch, 'school', 'schools') + ': ' + andList(['expl', 'warn', 'show', 'susp'].filter(function (k) { return o.sa[k]; }).map(function (k) { return SA[k]; })) + '. ';
@@ -300,7 +321,7 @@
       var r = z.x.r, s = z.x.s, v = z.f.v, nm = z.f.res;
       var seenTxt = nm.map(function (q) {
         var t = TPI[q.it.c];
-        if (q.seen === null) return '<span class="res na">' + (q.it.nck ? 'Not checked by the form' : v.op === 0 ? 'School closed' : (!t || t.id === 'furn' || t.id === 'other') ? 'Not checked by the form' : 'Not recorded') + '</span>';
+        if (q.seen === null) return '<span class="res na">' + (q.it.nck ? 'Not checked by the form' : v.op === 0 ? 'School closed' : (!t || t.id === 'other' || (t.id === 'furn' && !asked(v, 'nofurn'))) ? 'Not checked by the form' : 'Not recorded') + '</span>';
         return q.seen ? '<span class="res bad">✗ Yes: ' + esc(t.what(v)) + '</span>' : '<span class="res ok">✓ No</span>';
       });
       return '<tr data-open="' + esc(s.k) + '"' + (i >= 8 && !state.fuAll ? ' hidden' : '') + '><td class="lab">' + esc(s.n) + '<small>' + esc(s.d) + '</small></td><td>' + nm.map(function (q) { return esc(q.it.i) + '<small>' + esc((TPI[q.it.c] || TPI.other).chk) + '</small>'; }).join('') + '</td><td>' +
@@ -308,7 +329,7 @@
     }).join('') + '</tbody>' : '<tbody><tr><td class="empty" style="padding:12px 18px">None in this selection.</td></tr></tbody>';
     $('fu-more').hidden = fu.length <= 8;
     $('fu-more').textContent = state.fuAll ? 'Show fewer' : 'Show all ' + n(fu.length) + ' schools';
-    $('fu-note').textContent = fu.length ? 'The visit form checks milk stock, delivery, quality, storage, cleanliness and attendance. It does not check furniture or teacher conduct, so those are shown as not checked. "Seen again" uses the same rules as the issues above.' : '';
+    $('fu-note').textContent = fu.length ? 'The visit form checks milk stock, delivery, quality, storage, cleanliness, toilets, furniture and attendance. It does not check teacher conduct, and visits made before the form asked about furniture did not check it, so those are shown as not checked. "Seen again" uses the same rules as the issues above.' : '';
 
     /* letters */
     var reps = reportsOf(list);
@@ -461,7 +482,8 @@
     if (k === 'g:') return !!v && v.rt === id;
     if (k === 't:') return !!s.ts[id];
     if (k === 'c:') return !!s.tc[id];
-    if (f === 'fu') return s.r.some(function (r) { return r.fu && s.v.some(function (x) { return x.dt === r.fu; }); });
+    // The same schools as the table "Checked again after the department responded".
+    if (f === 'fu') return s.r.some(function (r) { return !!followUp({ r: r, s: s }); });
     if (f === 'rv') return s.v.length > 1;
     return true;
   }
@@ -564,13 +586,21 @@
       ['Students present', frac(v.sp, v.en, 0.75)], ['Entitled to a milk pack', num_(v.me)], ['Staff present', v.st === null || v.st === undefined ? num_(null) : v.sx === null ? '<span class="na">Not clear (' + (v.sxbad ? n(v.sxbad) + ' absent of ' + n(v.st) : 'not recorded') + ')</span>' : frac(v.st - v.sx, v.st, 0.75)]
     ]);
   }
+  // A photo from the visit file's Photo Link column, shown small through Google Drive's own small copy;
+  // clicking it opens the photo itself. If Drive can't show it (the file isn't shared, or isn't a
+  // picture), it stays a "Photo 1" link. The server sends each photo's Drive id.
+  function photo(id, i) {
+    var label = 'Photo ' + (i + 1);
+    return '<a class="thumb" href="https://drive.google.com/open?id=' + encodeURIComponent(id) + '" target="_blank" rel="noopener noreferrer" title="Open ' + label.toLowerCase() + ' in a new tab">' +
+      '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&amp;sz=w400" alt="' + label + ' from the visit" loading="lazy" referrerpolicy="no-referrer"><span>' + label + '</span></a>';
+  }
   function visitBlock(v) {
     var f = FIND.filter(function (x) { return x.f(v); });
     var h = '<div class="p-sec"><h3>' + (f.length ? pl(f.length, 'issue', 'issues') + ' found' : 'No issues found') + '</h3>' + (f.length ? '<div class="chips">' + f.map(function (x) { return '<span class="chip">' + esc(x.label) + '</span>'; }).join('') + '</div>' : '') + '</div>';
     if (v.op === 0) return h + '<p class="note">The school was closed when the field team arrived, so nothing else was checked.</p>';
     h += '<div class="p-sec"><h3>Milk at the school</h3>' + milkRows(v) + '</div>';
     h += '<div class="p-sec"><h3>The school on the visit day</h3>' + schoolRows(v) + '</div>';
-    if (v.ph.length) h += '<div class="p-sec"><h3>Photos from the visit</h3><div class="photos">' + v.ph.map(function (id, i) { return '<a href="https://drive.google.com/open?id=' + encodeURIComponent(id) + '" target="_blank" rel="noopener noreferrer">Photo ' + (i + 1) + '</a>'; }).join('') + '</div></div>';
+    if (v.ph.length) h += '<div class="p-sec"><h3>Photos from the visit</h3><div class="photos">' + v.ph.map(photo).join('') + '</div></div>';
     return h;
   }
   function renderHint() {
@@ -692,6 +722,11 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.search')) $('results').hidden = true;
   });
+  // A photo Drive can't show small keeps its "Photo 1" link instead.
+  $('panel').addEventListener('error', function (e) {
+    var a = e.target.tagName === 'IMG' && e.target.closest('.thumb');
+    if (a) { a.classList.replace('thumb', 'nothumb'); e.target.remove(); }
+  }, true);
   /* Hover layer */
   var tip = $('tip');
   $('psrpFindings').addEventListener('mouseleave', function () { tip.hidden = true; });
