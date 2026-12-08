@@ -52,6 +52,10 @@ class SchoolMealVisitImport extends PsrpVisitImport
         'inadequate_storage_facilities' => ['label' => 'Inadequate storage facilities', 'type' => 'boolean', 'headings' => ['Inadequate storage facilities for milk packs']],
         'large_portion_of_stock_received' => ['label' => 'Large portion of stock received', 'type' => 'boolean', 'headings' => ['A large portion of the stock was received.']],
         'milk_used_for_households' => ['label' => 'Milk used for households', 'type' => 'boolean', 'headings' => ['Teachers and other influential people use milk packets for their households.']],
+        // Added to the visit file in December 2026; earlier visits have "Null" in them.
+        'low_student_attendance' => ['label' => 'Low student attendance', 'type' => 'boolean', 'headings' => ['Low attendance of students']],
+        'unusable_dirty_toilets' => ['label' => 'Unusable or dirty toilets', 'type' => 'boolean', 'headings' => ['Unusable and dirty toilets']],
+        'lack_of_furniture' => ['label' => 'Lack of furniture', 'type' => 'boolean', 'headings' => []],
         'overall_rating' => ['label' => 'Overall rating', 'type' => 'text', 'max' => 100, 'headings' => []],
         'photo_links' => ['label' => 'Photos', 'type' => 'text', 'max' => self::LONG_TEXT, 'headings' => ['Photo Link']],
         'media_links' => ['label' => 'Audio / video', 'type' => 'text', 'max' => self::LONG_TEXT, 'headings' => ['Media Link']],

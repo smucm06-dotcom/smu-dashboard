@@ -39,6 +39,9 @@ class SchoolMealVisit extends Model
             'inadequate_storage_facilities' => 'boolean',
             'large_portion_of_stock_received' => 'boolean',
             'milk_used_for_households' => 'boolean',
+            'low_student_attendance' => 'boolean',
+            'unusable_dirty_toilets' => 'boolean',
+            'lack_of_furniture' => 'boolean',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];
