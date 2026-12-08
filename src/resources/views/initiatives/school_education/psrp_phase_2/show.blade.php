@@ -50,15 +50,26 @@
             <button type="button" class="link" id="f-clear" hidden>Clear filters</button>
             <div class="fb-meta">
                 <nav class="nav" aria-label="Sections">
-                    <a href="#changed">What changed</a><a href="#mapsec">Map</a><a href="#issues">Issues</a><a href="#verify">Declared vs found</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
+                    <a href="#issues">Issues</a><a href="#changed">Impact</a><a href="#mapsec">Map</a><a href="#verify">Declared vs found</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
                 </nav>
             </div>
         </form>
     </div>
 
     <div class="psrp-findings psrp-wrap" id="psrpFindings">
+        <section id="issues" aria-labelledby="h-issues">
+            <div class="sec-h"><h2 id="h-issues">The issues that stand out</h2><p>What field teams saw on the visit day. Click any issue to see those schools on the map.</p></div>
+            <div class="tiles" id="tiles"></div>
+            <p class="note" id="inotes"></p>
+            <div class="card pad" style="margin-top:14px">
+                <h3>Schools with the most issues</h3>
+                <p class="sub">Click a school to open its report.</p>
+                <div class="top rows two" id="top"></div>
+            </div>
+        </section>
+
         <section id="changed" aria-labelledby="h-changed">
-            <div class="sec-h"><h2 id="h-changed">What changed after the SMU visits</h2></div>
+            <div class="sec-h"><h2 id="h-changed">Impact</h2></div>
             <div class="card verdict" id="verdict" aria-live="polite">Loading the figures…</div>
             <div class="stats" id="stats"></div>
             <div class="out-h"><h3>How the department responded</h3><p id="out-sub"></p></div>
@@ -102,17 +113,6 @@
                 <aside class="card panel" id="panel" aria-live="polite"></aside>
             </div>
             <p class="map-note" id="map-note"></p>
-        </section>
-
-        <section id="issues" aria-labelledby="h-issues">
-            <div class="sec-h"><h2 id="h-issues">The issues that stand out</h2><p>What field teams saw on the visit day. Click any issue to see those schools on the map.</p></div>
-            <div class="tiles" id="tiles"></div>
-            <p class="note" id="inotes"></p>
-            <div class="card pad" style="margin-top:14px">
-                <h3>Schools with the most issues</h3>
-                <p class="sub">Click a school to open its report.</p>
-                <div class="top rows two" id="top"></div>
-            </div>
         </section>
 
         <section id="verify" aria-labelledby="h-ver">
