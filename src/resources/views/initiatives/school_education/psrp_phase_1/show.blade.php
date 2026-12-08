@@ -50,15 +50,32 @@
             <button type="button" class="link" id="f-clear" hidden>Clear filters</button>
             <div class="fb-meta">
                 <nav class="nav" aria-label="Sections">
-                    <a href="#changed">What changed</a><a href="#mapsec">Map</a><a href="#issues">Issues</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
+                    <a href="#issues">Issues</a><a href="#changed">Impact</a><a href="#mapsec">Map</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
                 </nav>
             </div>
         </form>
     </div>
 
     <div class="psrp-findings psrp-wrap" id="psrpFindings">
+        <section id="issues" aria-labelledby="h-issues">
+            <div class="sec-h"><h2 id="h-issues">The issues that stand out</h2><p>Share of visited schools with each issue. Click any issue to see those schools on the map.</p></div>
+            <div class="tiles" id="tiles"></div>
+            <div class="issgrid">
+                <div class="card pad">
+                    <h3>All issues found, most common first</h3>
+                    <div class="rows" id="irows"></div>
+                    <div id="inotes"></div>
+                </div>
+                <div class="card pad">
+                    <h3>Schools with the most issues</h3>
+                    <p class="sub">Click a school to open its report.</p>
+                    <div class="top rows" id="top"></div>
+                </div>
+            </div>
+        </section>
+
         <section id="changed" aria-labelledby="h-changed">
-            <div class="sec-h"><h2 id="h-changed">What changed after the SMU visits</h2></div>
+            <div class="sec-h"><h2 id="h-changed">Impact</h2></div>
             <div class="card verdict" id="verdict" aria-live="polite">Loading the figures…</div>
             <div class="stats" id="stats"></div>
             <div class="card progress" id="progress"></div>
@@ -103,23 +120,6 @@
                 <aside class="card panel" id="panel" aria-live="polite"></aside>
             </div>
             <p class="map-note" id="map-note"></p>
-        </section>
-
-        <section id="issues" aria-labelledby="h-issues">
-            <div class="sec-h"><h2 id="h-issues">The issues that stand out</h2><p>Share of visited schools with each issue. Click any issue to see those schools on the map.</p></div>
-            <div class="tiles" id="tiles"></div>
-            <div class="issgrid">
-                <div class="card pad">
-                    <h3>All issues found, most common first</h3>
-                    <div class="rows" id="irows"></div>
-                    <div id="inotes"></div>
-                </div>
-                <div class="card pad">
-                    <h3>Schools with the most issues</h3>
-                    <p class="sub">Click a school to open its report.</p>
-                    <div class="top rows" id="top"></div>
-                </div>
-            </div>
         </section>
 
         <section id="districts" aria-labelledby="h-districts">
