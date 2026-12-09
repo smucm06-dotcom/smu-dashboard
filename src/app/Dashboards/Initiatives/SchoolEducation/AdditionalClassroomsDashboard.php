@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 class AdditionalClassroomsDashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 1;
+    private const DATA_VERSION = 2;
 
     // Changes whenever any of the sources change.
     public function version(): string

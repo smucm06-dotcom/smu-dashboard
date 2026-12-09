@@ -198,9 +198,9 @@
     dilShift = ratingShift(list.filter(inRange).map(function (s) { return { k: s.v.dk, cc: s.v.cc, wc: s.v.wc, sc: s.v.sc }; }), ['cc', 'wc', 'sc']);
     $('tiles').innerHTML = HIGHLIGHT.map(function (id) {
       var i = ISSUE[id];
-      return '<button type="button" class="tile" data-issue="' + id + '"><b>' + n(o.count[id]) + '</b><span>' + esc(i.label) + (i.flag === 2 && dilShift ? '&nbsp;<span class="flag">&dagger;</span>' : '') + '</span><small>' + esc(i.why) + ' &middot; ' + pct(o.count[id], o.visited) + '% of visited</small></button>';
+      return '<button type="button" class="tile" data-issue="' + id + '"><b>' + n(o.count[id]) + '</b><span>' + esc(i.label) + (i.flag === 2 && dilShift ? '&nbsp;<span class="flag">*</span>' : '') + '</span><small>' + esc(i.why) + ' &middot; ' + pct(o.count[id], o.visited) + '% of visited</small></button>';
     }).join('');
-    $('inotes').innerHTML = dilShift ? '<span class="flag">&dagger;</span> Early visits rated far more schools "Dilapidated" than later ones (up to ' + dilShift.upTo + ': ' + dilShift.early('cc') + ' of classrooms, ' + dilShift.early('wc') + ' of washrooms and ' + dilShift.early('sc') + ' of schools; from ' + dilShift.from + ': ' + dilShift.late('cc') + ', ' + dilShift.late('wc') + ' and ' + dilShift.late('sc') + '). This may be a change in how the form was filled, not a real improvement.' : '';
+    $('inotes').innerHTML = dilShift ? '<span class="flag">*</span> Early visits rated far more schools "Dilapidated" than later ones (up to ' + dilShift.upTo + ': ' + dilShift.early('cc') + ' of classrooms, ' + dilShift.early('wc') + ' of washrooms and ' + dilShift.early('sc') + ' of schools; from ' + dilShift.from + ': ' + dilShift.late('cc') + ', ' + dilShift.late('wc') + ' and ' + dilShift.late('sc') + '). This may be a change in how the form was filled, not a real improvement.' : '';
     var top = list.filter(function (s) { return iss(s).length; }).sort(function (a, b) { return iss(b).length - iss(a).length || a.n.localeCompare(b.n); }).slice(0, 10);
     $('top').innerHTML = top.map(function (s) {
       var r = lastR(s);

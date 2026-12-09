@@ -130,9 +130,18 @@
 .psrp-findings .rep-h { font-size: 12.5px; color: var(--muted); font-weight: 650; margin-bottom: 4px; }
 .psrp-findings .chip.ok { background: var(--good-soft); color: var(--good-ink); }
 .psrp-findings .chip.mute { background: var(--surface-3); color: var(--ink-2); }
-.psrp-findings .photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.psrp-findings .photos a { font-size: 13px; font-weight: 650; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 2px 10px; text-decoration: none; }
-.psrp-findings .photos a:hover { text-decoration: underline; }
+/* The visit's photos: small pictures three to a row that open the photo, or a "Photo 1" link where
+   Drive can't show one (as on the Saaf Pani page). */
+.psrp-findings .photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.psrp-findings .photos a { position: relative; display: block; color: var(--accent); text-decoration: none; font-size: 13px; }
+.psrp-findings .photos a.thumb { aspect-ratio: 4 / 3; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-3); }
+.psrp-findings .photos a.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .15s ease; }
+.psrp-findings .photos a.thumb:hover img { transform: scale(1.04); }
+.psrp-findings .photos a.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.psrp-findings .photos a.thumb span { position: absolute; left: 4px; bottom: 4px; background: rgba(6, 61, 40, 0.78); color: #fff; border-radius: 99px; padding: 0 7px; font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+.psrp-findings .photos a.nothumb { align-self: start; justify-self: start; font-weight: 650; background: var(--accent-soft); border-radius: 99px; padding: 2px 10px; }
+.psrp-findings .photos a.nothumb:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .psrp-findings .photos a.thumb img { transition: none; } .psrp-findings .photos a.thumb:hover img { transform: none; } }
 .psrp-findings details.visit > summary { cursor: pointer; color: var(--accent); font-weight: 650; font-size: 14px; margin-top: 12px; }
 .psrp-findings .insights.four { grid-template-columns: repeat(4, 1fr); }
 
@@ -162,7 +171,7 @@
    This page has seven links, so fourteen paddings share the room left beside them. */
 .psrp-findings.filterbar { --nav-pads: 14; }
 
-/* The design's three Impact cards, at the top of "What changed after the SMU visits". */
+/* The design's three Impact cards, at the top of the Impact section. */
 .psrp-findings .impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
 .psrp-findings .imp-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); }
 .psrp-findings .imp-tag { justify-self: start; margin-bottom: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 2px 10px; }

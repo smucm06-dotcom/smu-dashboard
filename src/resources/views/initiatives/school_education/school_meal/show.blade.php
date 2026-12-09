@@ -50,7 +50,7 @@
             <button type="button" class="link" id="f-clear" hidden>Clear filters</button>
             <div class="fb-meta">
                 <nav class="nav" aria-label="Sections">
-                    <a href="#issues">Issues</a><a href="#supply">Milk supply</a><a href="#changed">Impact</a><a href="#revisit">Checked again</a><a href="#mapsec">Map</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
+                    <a href="#issues">Issues</a><a href="#supply">Milk supply</a><a href="#changed">Impact</a><a href="#mapsec">Map</a><a href="#revisit">Checked again</a><a href="#districts">Districts</a><a href="#psrp-records">Records</a>
                 </nav>
             </div>
         </form>
@@ -99,7 +99,7 @@
         </section>
 
         <section id="changed" aria-labelledby="h-changed">
-            <div class="sec-h"><h2 id="h-changed">What changed after the SMU visits</h2></div>
+            <div class="sec-h"><h2 id="h-changed">Impact</h2></div>
             {{-- The design's three Impact cards --}}
             <div class="impact" aria-label="Impact of SMU monitoring">
                 <div class="imp-card" id="imp-1"><span class="imp-tag">Impact</span><div class="imp-num">&ndash;</div><div class="imp-txt"><b>Loading the figures…</b></div></div>
@@ -129,19 +129,6 @@
             <div class="callout">
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 .5 15h15L8 1Zm-.8 5h1.6v5H7.2V6Zm0 6h1.6v1.6H7.2V12Z"/></svg>
                 <div id="caveat"></div>
-            </div>
-        </section>
-
-        <section id="revisit" aria-labelledby="h-rev">
-            <div class="sec-h"><h2 id="h-rev">Back at the same schools</h2><p id="rev-sub"></p></div>
-            <div class="card tablewrap"><table class="vt" id="rev-t"></table>
-                <div class="key"><span><i class="s-more"></i>Better at the latest visit</span><span><i class="s-same"></i>No change</span><span><i class="s-less"></i>Worse at the latest visit</span></div>
-            </div>
-            <p class="note" id="rev-note"></p>
-            <div class="card pad" style="margin-top:14px">
-                <h3 id="rv-h">Schools visited again</h3>
-                <p class="sub">Green is the number of checks that got better, red the number that got worse. Click one to open its report.</p>
-                <div class="top rows two rv-list" id="rv-list"></div>
             </div>
         </section>
 
@@ -179,6 +166,20 @@
                 <aside class="card panel" id="panel" aria-live="polite"></aside>
             </div>
             <p class="map-note" id="map-note"></p>
+        </section>
+
+        {{-- After the map, as the filter bar's links list them --}}
+        <section id="revisit" aria-labelledby="h-rev">
+            <div class="sec-h"><h2 id="h-rev">Back at the same schools</h2><p id="rev-sub"></p></div>
+            <div class="card tablewrap"><table class="vt" id="rev-t"></table>
+                <div class="key"><span><i class="s-more"></i>Better at the latest visit</span><span><i class="s-same"></i>No change</span><span><i class="s-less"></i>Worse at the latest visit</span></div>
+            </div>
+            <p class="note" id="rev-note"></p>
+            <div class="card pad" style="margin-top:14px">
+                <h3 id="rv-h">Schools visited again</h3>
+                <p class="sub">Green is the number of checks that got better, red the number that got worse. Click one to open its report.</p>
+                <div class="top rows two rv-list" id="rv-list"></div>
+            </div>
         </section>
 
         <section id="districts" aria-labelledby="h-districts">
@@ -244,6 +245,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 @include('initiatives.school_education.school_meal.partials.findings-script')
+@include('initiatives.school_education.psrp_shared.filterbar-one-row')
 @include('initiatives.school_education.psrp_shared.records-script')
 @include('initiatives.school_education.psrp_shared.pdf-export')
 @endpush

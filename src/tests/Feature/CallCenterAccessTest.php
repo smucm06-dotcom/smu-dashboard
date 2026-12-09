@@ -36,6 +36,7 @@ class CallCenterAccessTest extends TestCase
         Department::create(['code' => 'HED', 'name' => 'Higher Education']);
         Department::create(['code' => 'SHCME', 'name' => 'Specialized Healthcare & Medical Education']);
         Department::create(['code' => 'BOR', 'name' => 'Punjab Board of Revenue']);
+        Department::create(['code' => 'HUDPHE', 'name' => 'Housing Urban Development & Public Health Engineering']);
 
         $this->phaseOne = Initiative::create([
             'department_id' => $this->school->id,
@@ -63,8 +64,8 @@ class CallCenterAccessTest extends TestCase
     {
         $page = $this->actingAs($this->admin)->get(route('users.create'))->assertOk()->getContent();
 
-        // The four campaigns, and not the field-visit initiative (each check stays inside one option).
-        $this->assertSame(4, substr_count($page, 'um-badge um-badge--call'));
+        // The five campaigns, and not the field-visit initiative (each check stays inside one option).
+        $this->assertSame(5, substr_count($page, 'um-badge um-badge--call'));
         $this->assertMatchesRegularExpression('/Asaan Karobar Card<\/strong>(?:(?!<\/label>).)*um-badge--call/s', $page);
         $this->assertDoesNotMatchRegularExpression('/PSRP Phase 1<\/strong>(?:(?!<\/label>).)*um-badge--call/s', $page);
     }

@@ -48,6 +48,7 @@ class HousingUrbanDevelopmentSeeder extends Seeder
                 //     'table_name' => 'hudphe_saaf_pani_program',
                 // ],
 
+                // Built as a call center campaign (CallCenterSeeder), so it stays commented out here.
                 // [
                 //     'name' => 'Apni Chhat Apna Ghar Program',
                 //     'table_name' => 'hudphe_apni_chhat_apna_ghar',

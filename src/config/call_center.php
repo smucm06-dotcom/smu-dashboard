@@ -62,6 +62,17 @@ return [
             'linker' => \App\Imports\Initiatives\BoardOfRevenue\AraziRecordCenterLinker::class,
             'summary' => \App\Dashboards\Initiatives\BoardOfRevenue\AraziRecordCentersDashboard::class,
         ],
+
+        // Apni Chhat Apna Ghar (Housing Urban Development & Public Health Engineering). Every call counts; the
+        // department's list of loan beneficiaries gives each one's district (same CNIC).
+        'hudphe_apni_chhat_apna_ghar' => [
+            'imports' => [
+                InitiativeFile::TYPE_OUR_VISITS => \App\Imports\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharCallImport::class,
+                InitiativeFile::TYPE_DEPARTMENT_LIST => \App\Imports\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharListImport::class,
+            ],
+            'linker' => \App\Imports\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharLinker::class,
+            'summary' => \App\Dashboards\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharDashboard::class,
+        ],
     ],
 
     // A run of at least this many rows that repeats earlier rows, one after another and in the same order,

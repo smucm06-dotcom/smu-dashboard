@@ -219,6 +219,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 @include('initiatives.local_government.uc_mc_office_service_delivery.partials.findings-script')
+@include('initiatives.school_education.psrp_shared.filterbar-one-row')
 @include('initiatives.school_education.psrp_shared.records-script')
 @include('initiatives.school_education.psrp_shared.pdf-export')
 @endpush

@@ -24,14 +24,15 @@ class AdditionalClassroomsClassifier
         'quality' => '/brick|sub-?standard|masonry|mortar|quality/i',
         'safety' => '/fire|extinguisher|safety/i',
         'cost' => '/\bcost|estimate|financial|budget|\btax/i',
-        'clean' => '/toilet|washroom|clean|sanitation|hygien/i',
+        'clean' => '/toilet|washroom|clean|sanitation|hygien|dirty/i',
         'wall' => '/\bwalls?\b/i',
         'work' => '/stopped|halted|contractor|commenced|resumed|slow\s+progress/i',
         'building' => '/dangerous|building/i',
     ];
 
     // A response that says the thing was done. Anything else gives a reason instead of a fix.
-    private const FIXED = '/\b(?:has|have|had|is|are|was|were)\s+(?:now\s+)?(?:been\s+)?(?:now\s+)?(?:repaired|improved|removed|commenced|installed|resumed|restarted|replaced|rectified|cleaned|fixed|provided|placed|started)\b|\bnow\s+(?:available|functional|working)\b/i';
+    // Only finished work counts: "has been directed", "will be proposed" or "is being monitored" do not.
+    private const FIXED = '/\b(?:has|have|had|is|are|was|were)\s+(?:now\s+)?(?:been\s+)?(?:(?:now|fully|thoroughly|successfully)\s+)?(?:repaired|improved|removed|commenced|installed|resumed|restarted|replaced|rectified|cleaned|fixed|provided|placed|started|covered|arranged|completed|washed|cast|mobili[sz]ed)\b|\bnow\s+(?:available|functional|working)\b/i';
 
     // A sentence starting like this continues the one before it.
     private const CONTINUES = '/^(?:however|but|moreover|furthermore|further|also|additionally|therefore|hence|thus)\b/i';
@@ -123,6 +124,14 @@ class AdditionalClassroomsClassifier
                 continue;
             }
 
+            // A remark written as "1. … 2. … 3. …" is one issue per number, each paired with the
+            // response's answer of the same number.
+            if (($numbered = self::numberedItems(self::numbered($remark), $response, $answered)) !== null) {
+                array_push($items, ...$numbered);
+
+                continue;
+            }
+
             if ($response === null && $items !== [] && $remark !== null && self::topic($remark) === null) {
                 $last = count($items) - 1;
                 $items[$last]['cx'] = isset($items[$last]['cx']) ? $items[$last]['cx'].' '.$remark : $remark;
@@ -131,16 +140,82 @@ class AdditionalClassroomsClassifier
             }
 
             foreach (self::points($remark, $response) as [$point, $reply]) {
-                $items[] = [
-                    'i' => $point,
-                    't' => $reply !== null ? (preg_match(self::FIXED, $reply) === 1 ? 'fixed' : 'disputed') : ($answered ? 'notans' : 'none'),
-                    'c' => self::topic($point) ?? 'other',
-                    'x' => $reply,
-                ];
+                $items[] = self::item($point, $reply, $answered);
             }
         }
 
         return $items;
+    }
+
+    private static function item(string $point, ?string $reply, bool $answered): array
+    {
+        return [
+            'i' => $point,
+            't' => $reply !== null ? (preg_match(self::FIXED, $reply) === 1 ? 'fixed' : 'disputed') : ($answered ? 'notans' : 'none'),
+            'c' => self::topic($point) ?? 'other',
+            'x' => $reply,
+        ];
+    }
+
+    // The issues of a numbered remark, or null when the remark is not numbered. A point the
+    // response gives no answer of its number is "Not answered". A response that is not numbered
+    // answers the report as a whole, so it is shown under each point. Answers numbered past the
+    // last point are kept with the last one, so nothing the department wrote is left out.
+    private static function numberedItems(?array $points, ?string $response, bool $answered): ?array
+    {
+        if ($points === null) {
+            return null;
+        }
+
+        $replies = self::numbered($response);
+        $items = [];
+
+        foreach ($points as $number => $point) {
+            $items[] = self::item($point, $replies === null ? $response : ($replies[$number] ?? null), $answered);
+        }
+
+        $extra = $replies === null ? [] : array_diff_key($replies, $points);
+
+        if ($extra !== []) {
+            $last = count($items) - 1;
+            $more = implode(' ', array_map(fn ($number, $text) => $number.'. '.$text, array_keys($extra), $extra));
+            $items[$last] = self::item($items[$last]['i'], trim(($items[$last]['x'] ?? '').' '.$more), $answered);
+        }
+
+        return $items;
+    }
+
+    // "1. … 2. … 3. …" in one cell as [number => text], or null when the text is not written that
+    // way. A number starts a point only when it is the next in order and a capital or figure
+    // follows, so "2.5 months" or a figure ending a sentence stays inside its point.
+    private static function numbered(?string $text): ?array
+    {
+        if ($text === null || preg_match('/^1[.)]\s/', $text) !== 1) {
+            return null;
+        }
+
+        preg_match_all('/(?:^|(?<=\s))(\d{1,2})[.)]\s+(?=[\p{Lu}\d"\'(])/u', $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        $starts = [];
+
+        foreach ($matches as $match) {
+            if ((int) $match[1][0] === count($starts) + 1) {
+                $starts[count($starts) + 1] = [$match[0][1], strlen($match[0][0])];
+            }
+        }
+
+        if (count($starts) < 2) {
+            return null;
+        }
+
+        $points = [];
+
+        foreach ($starts as $number => [$at, $length]) {
+            $end = isset($starts[$number + 1]) ? $starts[$number + 1][0] : strlen($text);
+            $points[$number] = trim(substr($text, $at + $length, $end - $at - $length));
+        }
+
+        return $points;
     }
 
     // [[point, its response]]. A remark is split only when its points have different topics and

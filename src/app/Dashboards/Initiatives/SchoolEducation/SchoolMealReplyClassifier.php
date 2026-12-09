@@ -26,6 +26,8 @@ class SchoolMealReplyClassifier
         'building' => ['clean', '/building|deteriorat|plaster|maintenance|premises/i'],
         'waste' => ['clean', '/waste|dump|scattered|dispos|used\s+milk\s+packs?|empty\s+(?:milk\s+)?pack|wrapper/i'],
         'clean' => ['clean', '/clean|hygien|sanitation/i'],
+        // Toilets joined the visit form's issues in December 2026; a later visit checks them.
+        'toilet' => ['clean', '/toilets?\b|washrooms?\b|latrines?\b/i'],
     ];
 
     // A sentence starting like this goes on about the one before it ("Such conditions...").

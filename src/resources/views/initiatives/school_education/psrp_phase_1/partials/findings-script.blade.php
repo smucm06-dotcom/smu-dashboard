@@ -496,7 +496,7 @@
       renderDistricts(); return;
     }
     t = e.target.closest('tr[data-district], .dname');
-    if (t) { setDistrict(t.dataset.district); $('changed').scrollIntoView(); }
+    if (t) { setDistrict(t.dataset.district); $('issues').scrollIntoView(); }
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.search')) $('results').hidden = true;

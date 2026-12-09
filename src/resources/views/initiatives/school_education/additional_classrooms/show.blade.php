@@ -104,7 +104,7 @@
         </section>
 
         <section id="changed" aria-labelledby="h-changed">
-            <div class="sec-h"><h2 id="h-changed">What changed after the SMU visits</h2></div>
+            <div class="sec-h"><h2 id="h-changed">Impact</h2></div>
             {{-- The design's two Impact cards --}}
             <div class="impact" aria-label="Impact of SMU monitoring">
                 <div class="imp-card" id="imp-1"><span class="imp-tag">Impact</span><div class="imp-num">&ndash;</div><div class="imp-txt"><b>Loading the figures…</b></div></div>
@@ -222,6 +222,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 @include('initiatives.school_education.additional_classrooms.partials.findings-script')
+@include('initiatives.school_education.psrp_shared.filterbar-one-row')
 @include('initiatives.school_education.psrp_shared.records-script')
 @include('initiatives.school_education.psrp_shared.pdf-export')
 @endpush
