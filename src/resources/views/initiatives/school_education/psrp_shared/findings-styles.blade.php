@@ -75,6 +75,7 @@ body { background: #eef5f0; }
 .psrp-findings .callout svg { flex: none; margin-top: 3px; fill: var(--warn-ink); }
 .psrp-findings .since { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 .psrp-findings .since .card { padding: 14px 18px; }
+.psrp-findings .since.since-single { grid-template-columns: 1fr; }
 .psrp-findings .since-num { font-size: 26px; font-weight: 740; margin-top: 3px; line-height: 1.25; }
 .psrp-findings .since-sub { color: var(--ink-2); font-size: 13.5px; margin-top: 3px; }
 .psrp-findings .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }

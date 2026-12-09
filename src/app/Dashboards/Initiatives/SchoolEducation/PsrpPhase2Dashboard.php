@@ -174,7 +174,6 @@ class PsrpPhase2Dashboard
     private function declared(object $listed): array
     {
         return array_filter([
-            'en' => $this->int($listed->students_enrolled),
             'cr' => $this->int($listed->classrooms),
             'wr' => $this->int($listed->washrooms),
             'de' => $this->int($listed->desks_per_classroom),
@@ -205,14 +204,6 @@ class PsrpPhase2Dashboard
             'wall' => $this->int($visit->boundary_wall_available),
             'dg' => $this->int($visit->dangerous_classrooms),
         ];
-
-        if ($visit->students_at_handover !== null) {
-            $fields['eb'] = (int) $visit->students_at_handover;
-        }
-
-        if ($visit->students_enrolled !== null) {
-            $fields['ea'] = (int) $visit->students_enrolled;
-        }
 
         $fields['i'] = $this->issues($fields, $declared ?? []);
 
