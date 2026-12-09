@@ -26,8 +26,6 @@ class PsrpPhase2Controller extends Controller
         'school_name' => ['label' => 'School name', 'type' => 'text'],
         'handover_status' => ['label' => 'Handed over', 'type' => 'boolean', 'bad' => false],
         'furniture_available' => ['label' => 'Furniture', 'type' => 'boolean', 'bad' => false],
-        'students_at_handover' => ['label' => 'At handover', 'type' => 'number'],
-        'students_enrolled' => ['label' => 'Enrolled now', 'type' => 'number'],
         'total_classrooms' => ['label' => 'Classrooms', 'type' => 'number'],
         'total_washrooms' => ['label' => 'Washrooms', 'type' => 'number'],
         'total_desks' => ['label' => 'Desks', 'type' => 'number'],
@@ -52,8 +50,6 @@ class PsrpPhase2Controller extends Controller
         'source_sr' => 'SR',
         'handover_status' => 'School handed over',
         'furniture_available' => 'Furniture available',
-        'students_at_handover' => 'Students at handover',
-        'students_enrolled' => 'Students enrolled now',
         'total_classrooms' => 'Total classrooms',
         'total_washrooms' => 'Total washrooms',
         'total_desks' => 'Total desks',
@@ -69,8 +65,7 @@ class PsrpPhase2Controller extends Controller
         'longitude' => 'Longitude',
     ];
 
-    // Every column of the visit file, under its own headings and in its own order. The two
-    // enrollment columns come from the file's Enrollment sheet and go last.
+    // Every column of the visit file, under its own headings and in its own order.
     private const FILE_COLUMNS = [
         'source_sr' => ['label' => 'SR', 'type' => 'number'],
         // Shows like 19.08.2025, as in the file.
@@ -94,8 +89,6 @@ class PsrpPhase2Controller extends Controller
         'school_name' => ['label' => 'School Name', 'type' => 'text'],
         'latitude' => ['label' => 'Lat', 'type' => 'number'],
         'longitude' => ['label' => 'Long', 'type' => 'number'],
-        'students_at_handover' => ['label' => 'Student enrollment before handing over', 'type' => 'number'],
-        'students_enrolled' => ['label' => 'Student enrollment after handing over', 'type' => 'number'],
     ];
 
     private const PER_PAGE_OPTIONS = [10, 25, 50, 100];

@@ -78,7 +78,7 @@
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 .5 15h15L8 1Zm-.8 5h1.6v5H7.2V6Zm0 6h1.6v1.6H7.2V12Z"/></svg>
                 <div id="caveat"></div>
             </div>
-            <div class="since" id="since"></div>
+            <div class="since since-single" id="since"></div>
         </section>
 
         <section id="mapsec" aria-labelledby="h-map">

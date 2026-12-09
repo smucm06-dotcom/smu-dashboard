@@ -91,7 +91,7 @@
   /* Summary */
   function summarise(list) {
     var o = { total: list.length, visited: 0, outside: 0, never: 0, withIssues: 0, issues: 0, clean: 0, count: {}, addr: 0, addrSchools: 0, replied: 0, repliedVisited: 0, outs: {}, days: {}, first: 0, last: 0,
-      adc: {}, items: {}, anyLarge: 0, anyLess: 0, exact: 0, exactN: 0, missDesks: 0, waterGap: 0, waterDecl: 0, enb: 0, ena: 0, enN: 0, up: 0, down: 0, same: 0, zero: 0, stuN: 0, stuCr: 0, cond: { cc: 0, wc: 0, sc: 0, wat: 0, wall: 0, safe: 0, ho: 0 }, condN: { cc: 0, wc: 0, sc: 0 },
+      adc: {}, items: {}, anyLarge: 0, anyLess: 0, exact: 0, exactN: 0, missDesks: 0, waterGap: 0, waterDecl: 0, cond: { cc: 0, wc: 0, sc: 0, wat: 0, wall: 0, safe: 0, ho: 0 }, condN: { cc: 0, wc: 0, sc: 0 },
       self: 0, replyRows: 0, noActionIssue: 0, due: 0, dueR: 0, late: 0, afterN: 0, afterIss: 0, afterWaterSaid: 0, afterWaterNo: 0 };
     OUTCOMES.forEach(function (x) { o.outs[x.id] = 0; });
     ISSUES.forEach(function (x) { o.count[x.id] = 0; o.adc[x.id] = 0; });
@@ -137,12 +137,6 @@
         if (s.b.wa === 1) { o.waterDecl++; if (v.wat === 0) o.waterGap++; }
       }
       /* impact */
-      if (v.eb !== undefined && v.ea !== undefined && v.eb !== null && v.ea !== null) {
-        o.enN++; o.enb += v.eb; o.ena += v.ea;
-        if (v.ea > v.eb) o.up++; else if (v.ea < v.eb) o.down++; else o.same++;
-        if (v.ea === 0) o.zero++;
-        if (v.cr) { o.stuN += v.ea; o.stuCr += v.cr; }
-      }
       ['cc', 'wc', 'sc'].forEach(function (k) { if (v[k]) { o.condN[k]++; if (v[k] === 'Clean') o.cond[k]++; } });
       if (v.wat === 1) o.cond.wat++; if (v.wall === 1) o.cond.wall++; if (!v.dg) o.cond.safe++; if (v.ho === 1) o.cond.ho++;
     });
@@ -183,9 +177,9 @@
   function renderLicensee() {
     var cat = {};
     scoped().forEach(function (s) { (cat[s.c] = cat[s.c] || []).push(s); });
-    var cr = Object.keys(cat).map(function (c) { var x = summarise(cat[c]); return { c: c, t: x.total, v: x.visited, g: x.enb ? (x.ena - x.enb) / x.enb * 100 : null, l: x.visited ? x.anyLarge / x.visited : null, p: x.visited ? x.issues / x.visited : null }; }).sort(function (a, b) { return b.v - a.v; });
-    $('ct').innerHTML = '<thead><tr><th>Type</th><th class="r">Visited</th><th class="r">Enrolment change</th><th class="r">Far below declared</th><th class="r">Issues per school</th></tr></thead><tbody>' + cr.map(function (r) {
-      return '<tr><td>' + esc(r.c) + '</td><td class="r">' + n(r.v) + ' <span class="pct">of ' + n(r.t) + '</span></td><td class="r">' + (r.g === null ? '&ndash;' : (r.g >= 0 ? '+' : '−') + Math.abs(r.g).toFixed(0) + '%') + '</td><td class="r">' + (r.l === null ? '&ndash;' : Math.round(r.l * 100) + '%') + '</td><td class="r">' + (r.p === null ? '&ndash;' : r.p.toFixed(1)) + '</td></tr>';
+    var cr = Object.keys(cat).map(function (c) { var x = summarise(cat[c]); return { c: c, t: x.total, v: x.visited, l: x.visited ? x.anyLarge / x.visited : null, p: x.visited ? x.issues / x.visited : null }; }).sort(function (a, b) { return b.v - a.v; });
+    $('ct').innerHTML = '<thead><tr><th>Type</th><th class="r">Visited</th><th class="r">Far below declared</th><th class="r">Issues per school</th></tr></thead><tbody>' + cr.map(function (r) {
+      return '<tr><td>' + esc(r.c) + '</td><td class="r">' + n(r.v) + ' <span class="pct">of ' + n(r.t) + '</span></td><td class="r">' + (r.l === null ? '&ndash;' : Math.round(r.l * 100) + '%') + '</td><td class="r">' + (r.p === null ? '&ndash;' : r.p.toFixed(1)) + '</td></tr>';
     }).join('') + '</tbody>';
   }
 
@@ -235,10 +229,7 @@
       return '<button type="button" class="card out" data-finding="' + c[0] + '"><div class="out-num">' + n(c[1]) + '</div><div class="out-lbl">' + esc(c[2]) + '</div><div class="out-sub">' + esc(c[3]) + '</div></button>';
     }).join('');
     $('caveat').innerHTML = '<b>"Addressed" does not mean fixed on the ground.</b> It only means a reply mentions the issue, usually on the licensee\'s word. ' + (META.lastReply ? (META.penalties ? '' : 'No reply records a penalty or warning. ') + 'Replies stop at ' + META.lastReply + ', so later visits have none, and only ' + n(o.afterN) + ' schools were visited again after a reply.' : 'No department reply is on file yet.');
-    var g = o.enb ? Math.round((o.ena - o.enb) / o.enb * 100) : 0;
     $('since').innerHTML =
-      '<div class="card"><h3>Students, since handover</h3><div class="since-num">' + n(o.enb) + ' &rarr; ' + n(o.ena) + (o.enb ? ' (' + (g >= 0 ? '+' : '') + g + '%)' : '') + '</div>' +
-      '<p class="since-sub">Rose at ' + n(o.up) + ' schools and fell at ' + n(o.down) + ', out of ' + n(o.enN) + ' with both figures. This shows change since handover, not an effect of the visits.</p></div>' +
       '<div class="card"><h3>Handover progress</h3><div class="since-num">' + n(o.cond.ho) + ' of ' + n(o.visited) + ' schools</div>' +
       '<p class="since-sub">Were found handed over when visited.</p></div>';
 
@@ -251,12 +242,12 @@
     return Object.keys(by).map(function (d) {
       var o = summarise(by[d]);
       var top = ISSUES.slice().sort(function (a, b) { return o.count[b.id] - o.count[a.id]; })[0];
-      return { d: d, total: o.total, visited: o.visited, nv: o.never, cov: o.visited / o.total, rate: o.visited ? o.withIssues / o.visited : -1, short: o.visited ? o.anyLarge / o.visited : -1, per: o.visited ? o.issues / o.visited : -1, en: o.enb ? (o.ena - o.enb) / o.enb : -9, top: o.count[top.id] ? top.label : '', replied: o.replied };
+      return { d: d, total: o.total, visited: o.visited, nv: o.never, cov: o.visited / o.total, rate: o.visited ? o.withIssues / o.visited : -1, short: o.visited ? o.anyLarge / o.visited : -1, per: o.visited ? o.issues / o.visited : -1, top: o.count[top.id] ? top.label : '', replied: o.replied };
     });
   }
   var DCOLS = [
     { k: 'd', t: 'District' }, { k: 'total', t: 'Schools on list', r: 1 }, { k: 'visited', t: 'Visited', r: 1 }, { k: 'nv', t: 'Not visited', r: 1 }, { k: 'cov', t: 'Share visited' },
-    { k: 'per', t: 'Issues per school', r: 1 }, { k: 'short', t: 'Far below declared', r: 1 }, { k: 'en', t: 'Enrolment change', r: 1 }, { k: 'replied', t: 'Replies', r: 1 }, { k: 'top', t: 'Most common issue' }
+    { k: 'per', t: 'Issues per school', r: 1 }, { k: 'short', t: 'Far below declared', r: 1 }, { k: 'replied', t: 'Replies', r: 1 }, { k: 'top', t: 'Most common issue' }
   ];
   function renderDistricts() {
     var D = districtRows(), k = state.sort, dir = state.dir;
@@ -271,7 +262,7 @@
       return '<tr data-district="' + esc(r.d) + '"' + (r.d === state.district ? ' class="on"' : '') + '>' +
         '<td><button type="button" class="dname" data-district="' + esc(r.d) + '">' + esc(r.d) + '</button></td><td class="r">' + n(r.total) + '</td><td class="r">' + n(r.visited) + '</td><td class="r">' + n(r.nv) + '</td>' +
         '<td><div class="cov"><div class="bar"><i style="width:' + r.cov * 100 + '%"></i></div><span>' + Math.round(r.cov * 100) + '%</span></div></td>' +
-        '<td class="r">' + (r.visited ? r.per.toFixed(1) : '&ndash;') + '</td><td class="r">' + (r.visited ? Math.round(r.short * 100) + '%' : '&ndash;') + '</td><td class="r ' + (r.en === -9 ? '' : r.en >= 0 ? 'up' : 'dn') + '">' + (r.en === -9 ? '&ndash;' : (r.en >= 0 ? '+' : '−') + Math.abs(r.en * 100).toFixed(0) + '%') + '</td><td class="r">' + n(r.replied) + '</td><td>' + esc(r.top) + '</td></tr>';
+        '<td class="r">' + (r.visited ? r.per.toFixed(1) : '&ndash;') + '</td><td class="r">' + (r.visited ? Math.round(r.short * 100) + '%' : '&ndash;') + '</td><td class="r">' + n(r.replied) + '</td><td>' + esc(r.top) + '</td></tr>';
     }).join('') + '</tbody>';
     var big = D.filter(function (r) { return r.total >= 30; });
     var minCov = big.slice().sort(function (a, b) { return a.cov - b.cov; }).slice(0, 3);
@@ -414,7 +405,6 @@
       };
       h += '<div class="p-sec"><h3>Declared at handover' + (v ? ' vs found at the visit' : '') + '</h3><table class="dvd"><thead><tr><th>Item</th><th class="r">Declared</th>' + (v ? '<th class="r">Found</th><th class="r">Change</th>' : '') + '</tr></thead><tbody>' +
         line('Classrooms', 'cr') + line('Washrooms', 'wr') + line('Desks', 'de') + line('Chairs', 'ch') + (v ? '<tr><td>Fans</td><td class="r">&ndash;</td><td class="r">' + count(v.fa) + '</td><td class="r">&ndash;</td></tr>' : '') +
-        '<tr><td>Students</td><td class="r">' + (v && v.eb !== undefined && v.eb !== null ? n(v.eb) : b.en !== undefined ? n(b.en) : '&ndash;') + '</td>' + (v ? '<td class="r">' + (v.ea !== undefined && v.ea !== null ? n(v.ea) : '&ndash;') + '</td><td class="r ' + (v.ea < v.eb ? 'bad' : v.ea > v.eb ? 'ok' : '') + '">' + (v.ea !== undefined && v.ea !== null && v.eb !== undefined && v.eb !== null ? signed(v.ea - v.eb) : '&ndash;') + '</td>' : '') + '</tr>' +
         '<tr><td>Water</td><td class="r">' + (b.wa === undefined ? '&ndash;' : b.wa ? 'Yes' : 'No') + '</td>' + (v ? '<td class="r">' + (v.wat === 1 ? 'Clean: yes' : v.wat === 0 ? 'Clean: no' : '&ndash;') + '</td><td class="r"></td>' : '') + '</tr></tbody></table></div>';
     }
     if (s.r) {

@@ -4,12 +4,9 @@ namespace App\Imports\Initiatives\SchoolEducation;
 
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2SchoolName;
-use InvalidArgumentException;
 
 class PsrpPhase2Import extends PsrpVisitImport
 {
-    private const ENROLLMENT_COLUMNS = ['students_at_handover', 'students_enrolled'];
-
     // Headings are matched ignoring case and punctuation, so "EMIS Code" also matches "emis_code".
     private const COLUMNS = [
         'source_sr' => [
@@ -45,16 +42,6 @@ class PsrpPhase2Import extends PsrpVisitImport
             'label' => 'Furniture',
             'type' => 'boolean',
             'headings' => ['furniture availability', 'furniture available'],
-        ],
-        'students_at_handover' => [
-            'label' => 'At handover',
-            'type' => 'integer',
-            'headings' => ['student enrollment before handing over', 'students at handover'],
-        ],
-        'students_enrolled' => [
-            'label' => 'Enrolled now',
-            'type' => 'integer',
-            'headings' => ['student enrollment after handing over', 'students enrolled'],
         ],
         'total_washrooms' => [
             'label' => 'Washrooms',
@@ -158,73 +145,6 @@ class PsrpPhase2Import extends PsrpVisitImport
         return $result;
     }
 
-    // Enrollment has its own sheet in the visit file. Its dates don't always match the visit
-    // sheet's, so it joins on the school alone. A file without that sheet leaves saved figures as they are.
-    protected function withExtraSheets(array $records, array $columns, string $path, string $extension): array
-    {
-        if (array_intersect(self::ENROLLMENT_COLUMNS, $columns) !== []) {
-            return [$records, $columns];
-        }
-
-        $enrollment = $this->enrollmentBySchool($path, $extension);
-
-        if ($enrollment === null) {
-            return [$records, $columns];
-        }
-
-        foreach ($records as $key => $record) {
-            $records[$key] = $record + ($enrollment[$record['emis_code']] ?? array_fill_keys(self::ENROLLMENT_COLUMNS, null));
-        }
-
-        return [$records, [...$columns, ...self::ENROLLMENT_COLUMNS]];
-    }
-
-    private function enrollmentBySchool(string $path, string $extension): ?array
-    {
-        $header = fn (array $rows) => $this->enrollmentHeader($rows);
-
-        $rows = $this->reader->read($path, $extension, self::MAX_ROWS, fn (array $firstRows) => $header($firstRows) !== null);
-        $found = $header($rows);
-
-        if ($found === null) {
-            return null;
-        }
-
-        $emisIndex = array_search('emis_code', $found['columns'], true);
-        $enrollment = [];
-
-        foreach ($rows as $number => $values) {
-            if ($number <= $found['number']) {
-                continue;
-            }
-
-            try {
-                $emis = $this->parse($values[$emisIndex] ?? null, self::COLUMNS['emis_code'], null);
-            } catch (InvalidArgumentException) {
-                continue;
-            }
-
-            $figures = array_fill_keys(self::ENROLLMENT_COLUMNS, null);
-
-            foreach ($found['columns'] as $index => $column) {
-                if (in_array($column, self::ENROLLMENT_COLUMNS, true)) {
-                    $figures[$column] = $this->wholeNumberOrNothing($values[$index] ?? null, $column);
-                }
-            }
-
-            $enrollment[$emis] = $figures;
-        }
-
-        return $enrollment;
-    }
-
-    private function enrollmentHeader(array $rows): ?array
-    {
-        $header = $this->findHeader($rows);
-
-        return $header !== null && array_intersect(self::ENROLLMENT_COLUMNS, $header['columns']) !== [] ? $header : null;
-    }
-
     // The EMIS Lookup sheet names every school on the list, including those not visited yet.
     private function saveSchoolNames(string $path, string $extension): void
     {
@@ -269,16 +189,6 @@ class PsrpPhase2Import extends PsrpVisitImport
 
         foreach (array_chunk($names, 500) as $chunk) {
             PsrpPhase2SchoolName::upsert($chunk, ['emis_code'], ['school_name', 'latitude', 'longitude', 'updated_at']);
-        }
-    }
-
-    // A figure that isn't a number shouldn't lose the school's visit, so it is left blank.
-    private function wholeNumberOrNothing(mixed $value, string $column): ?string
-    {
-        try {
-            return $this->parse($value, self::COLUMNS[$column], null);
-        } catch (InvalidArgumentException) {
-            return null;
         }
     }
 }

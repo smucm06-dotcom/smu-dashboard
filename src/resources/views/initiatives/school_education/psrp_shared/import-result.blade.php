@@ -106,6 +106,20 @@
                     </p>
                 @endif
 
+                {{-- Department response files: what the counts are of, and dates read with day and month swapped. --}}
+                @if (! empty($importResult['countNote']))
+                    <p class="psrp-import-note">{{ $importResult['countNote'] }}</p>
+                @endif
+
+                @if (! empty($importResult['swappedDates']))
+                    @php $count = count($importResult['swappedDates']); @endphp
+                    <p class="psrp-import-note">
+                        <strong>{{ $number($count) }} {{ $count === 1 ? 'date was' : 'dates were' }} after today,</strong>
+                        so {{ $count === 1 ? 'its' : 'their' }} day and month were swapped:
+                        {{ implode('; ', array_map(fn ($fix) => "row {$fix['row']}, {$fix['column']} {$fix['from']} read as {$fix['to']}", $importResult['swappedDates'])) }}.
+                    </p>
+                @endif
+
                 @if (($importResult['coordinatesIgnored'] ?? 0) > 0)
                     @php $count = $importResult['coordinatesIgnored']; @endphp
                     <p class="psrp-import-note">
