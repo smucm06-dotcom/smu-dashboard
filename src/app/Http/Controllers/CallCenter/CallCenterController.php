@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CallCenter;
 use App\Http\Controllers\Controller;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
+use App\Support\InitiativeCards\InitiativeCardFigures;
 use Illuminate\Http\Request;
 
 // The Call Center menu: a card for each call center campaign the user can open (config/call_center.php).
@@ -56,6 +57,9 @@ class CallCenterController extends Controller
             ],
         ];
 
-        return view('call_center.index', compact('cards', 'topbar'));
+        // Each card shows its campaign page's first four banner figures, as the page counts them.
+        $cardFigures = app(InitiativeCardFigures::class)->forCampaigns($campaigns);
+
+        return view('call_center.index', compact('cards', 'topbar', 'cardFigures'));
     }
 }

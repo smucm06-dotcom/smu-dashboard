@@ -8,12 +8,13 @@ use App\Http\Controllers\Initiatives\SchoolEducation\Concerns\ManagesPsrpVisits;
 use App\Imports\Initiatives\LocalGovernment\UcMcVisitImport;
 use App\Models\Initiative;
 use App\Models\Initiatives\LocalGovernment\UcMcVisit;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 // UC MC Office Service Delivery (Local Government & Community Development): the findings design, with
 // the uploads and the records table at the end of the page, as on the other initiative pages.
-class UcMcOfficeServiceDeliveryController extends Controller
+class UcMcOfficeServiceDeliveryController extends Controller implements HasCardFigures
 {
     // Upload, filters and CSV download work the same as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -192,6 +193,17 @@ class UcMcOfficeServiceDeliveryController extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative, app(UcMcDashboard::class))['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return app(UcMcDashboard::class)->version();
     }
 
     // The design's four cards, numbered 1 to 4 by the page's styles, with the line under each. They show

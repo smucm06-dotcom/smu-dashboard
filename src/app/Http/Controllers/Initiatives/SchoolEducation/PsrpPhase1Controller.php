@@ -12,11 +12,12 @@ use App\Models\InitiativeFile;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1Response;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1School;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
-class PsrpPhase1Controller extends Controller
+class PsrpPhase1Controller extends Controller implements HasCardFigures
 {
     use ManagesPsrpVisits;
 
@@ -263,6 +264,17 @@ class PsrpPhase1Controller extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return app(PsrpPhase1Dashboard::class)->version();
     }
 
     // The four cards for everything on file. The page's script keeps them in step with the

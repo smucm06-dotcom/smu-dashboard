@@ -10,6 +10,7 @@ use App\Models\CallCenterUpload;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\BoardOfRevenue\AraziRecordCenterCall;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
@@ -17,7 +18,7 @@ use Illuminate\Support\HtmlString;
 // Board of Revenue Arazi Record Centers, a call center campaign: the "BOR Arazi Record Centers Call Center
 // Feedback" design, worked out on the server from the uploads (AraziRecordCentersDashboard), with the four
 // uploads and every call below it in place of the design's "About the data".
-class AraziRecordCentersController extends Controller
+class AraziRecordCentersController extends Controller implements HasCardFigures
 {
     // Filters, CSV download and the figures' download work as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -163,6 +164,17 @@ class AraziRecordCentersController extends Controller
             $table['columns'],
             'arazi-record-centers-calls-'.now()->format('Y-m-d').'.csv'
         );
+    }
+
+    // The card on the Call Center page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version();
     }
 
     // The design's cards (without "Calls connected", the user, 2 Dec 2026) and the reports sent, numbered by

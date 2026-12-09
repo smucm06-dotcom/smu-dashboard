@@ -45,7 +45,7 @@
 <div class="initiatives-grid" id="initiativesGrid">
     @forelse($initiatives as $initiative)
         {{-- An inactive initiative has no page to open, so its card has no link. --}}
-        <a @if($initiative->is_active) href="{{ route('initiatives.show', $initiative->id) }}" @endif @class(['initiative-card', 'is-inactive' => ! $initiative->is_active])>
+        <a @if($initiative->is_active) href="{{ route('initiatives.show', $initiative->id) }}" @endif @class(['initiative-card', 'is-inactive' => ! $initiative->is_active, 'has-figures' => isset($cardFigures[$initiative->id])])>
             <div class="initiative-icon">
                 <i data-lucide="clipboard-list"></i>
             </div>
@@ -63,6 +63,10 @@
                 <i data-lucide="arrow-up-right"></i>
             </div>
             @endif
+
+            @isset($cardFigures[$initiative->id])
+                @include('departments.partials.initiative-card-figures', ['figures' => $cardFigures[$initiative->id]])
+            @endisset
         </a>
     @empty
         <div class="initiatives-empty">
@@ -421,4 +425,9 @@ document.addEventListener('DOMContentLoaded', function () {
 {{-- The banner's cards are numbered 1, 2, 3, 4, as on the initiative pages. --}}
 @push('styles')
 @include('departments.partials.topbar-numbers')
+@endpush
+
+{{-- The figures on the initiative cards. --}}
+@push('styles')
+@include('departments.partials.initiative-card-figures-styles')
 @endpush

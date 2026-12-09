@@ -8,13 +8,14 @@ use App\Http\Controllers\Initiatives\SchoolEducation\Concerns\ManagesPsrpVisits;
 use App\Imports\Initiatives\HousingUrbanDevelopment\PspaVisitImport;
 use App\Models\Initiative;
 use App\Models\Initiatives\HousingUrbanDevelopment\PspaVisit;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 // Punjab Saaf Pani Authority (PSPA), under Housing Urban Development & Public Health Engineering: the
 // Water Filtration Plants design, with the four uploads and the records table below it, as on the other
 // initiative pages.
-class PunjabSaafPaniAuthorityController extends Controller
+class PunjabSaafPaniAuthorityController extends Controller implements HasCardFigures
 {
     // Upload and CSV download work the same as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -265,6 +266,17 @@ class PunjabSaafPaniAuthorityController extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative, app(PspaDashboard::class))['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return app(PspaDashboard::class)->version();
     }
 
     // The design's four cards, numbered 1 to 4 by the page's styles, with the line under each. They show

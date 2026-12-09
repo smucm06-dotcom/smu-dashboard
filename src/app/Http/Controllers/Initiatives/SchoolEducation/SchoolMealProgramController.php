@@ -10,13 +10,14 @@ use App\Imports\Initiatives\SchoolEducation\SchoolMealVisitImport;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\SchoolEducation\SchoolMealVisit;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // Chief Minister's Punjab Schools Meal Program: the findings design, with the uploads and the records
 // table at the end of the page, as on the other initiative pages.
-class SchoolMealProgramController extends Controller
+class SchoolMealProgramController extends Controller implements HasCardFigures
 {
     // Upload, filters and CSV download work the same as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -265,6 +266,17 @@ class SchoolMealProgramController extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative, app(SchoolMealDashboard::class))['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return app(SchoolMealDashboard::class)->version();
     }
 
     // The design's five cards, with the line under each. They show all of Punjab here, and the
