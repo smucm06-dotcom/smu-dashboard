@@ -9,13 +9,14 @@ use App\Http\Controllers\Initiatives\SchoolEducation\Concerns\ManagesPsrpVisits;
 use App\Models\CallCenterUpload;
 use App\Models\Initiative;
 use App\Models\Initiatives\HigherEducation\HonhaarCall;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
 
 // CM Punjab Honhaar Scholarship, a call center campaign: the "Honhaar Scholarship Call Center Feedback" design,
 // worked out on the server from the uploads (HonhaarDashboard), with the four uploads and every call below it.
-class HonhaarScholarshipController extends Controller
+class HonhaarScholarshipController extends Controller implements HasCardFigures
 {
     // Filters, CSV download and the figures' download work as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -162,6 +163,17 @@ class HonhaarScholarshipController extends Controller
             $table['columns'],
             'honhaar-scholarship-calls-'.now()->format('Y-m-d').'.csv'
         );
+    }
+
+    // The card on the Call Center page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version();
     }
 
     // The design's four cards, numbered 1 to 4 by the page's styles, with the design's lines under them. They

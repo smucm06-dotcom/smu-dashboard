@@ -10,6 +10,7 @@ use App\Models\CallCenterUpload;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\IndustriesCommerceInvestment\AsaanKarobarCardCall;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
@@ -17,7 +18,7 @@ use Illuminate\Support\HtmlString;
 // CM Punjab Asaan Karobar Card, a call center campaign: the "Asaan Karobar Card Call Center Feedback" design,
 // worked out on the server from the uploads (AsaanKarobarCardDashboard), with the four uploads and every call
 // below it in place of the design's "About the data".
-class AsaanKarobarCardController extends Controller
+class AsaanKarobarCardController extends Controller implements HasCardFigures
 {
     // Filters, CSV download and the figures' download work as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -154,6 +155,17 @@ class AsaanKarobarCardController extends Controller
             $table['columns'],
             'asaan-karobar-card-calls-'.now()->format('Y-m-d').'.csv'
         );
+    }
+
+    // The card on the Call Center page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version();
     }
 
     // The design's four cards and the reports sent, numbered 1 to 5 by the page's styles, with the design's lines

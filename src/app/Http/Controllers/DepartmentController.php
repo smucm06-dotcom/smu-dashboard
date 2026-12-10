@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
+use App\Support\InitiativeCards\InitiativeCardFigures;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -106,10 +107,14 @@ class DepartmentController extends Controller
             ],
         ];
 
+        // Each card shows its initiative page's own banner figures (total, visited, reports, responses).
+        $cardFigures = app(InitiativeCardFigures::class)->forInitiatives($initiatives);
+
         return view('departments.show', compact(
             'department',
             'initiatives',
-            'topbar'
+            'topbar',
+            'cardFigures'
         ));
     }
 
