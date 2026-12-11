@@ -22,7 +22,12 @@
         const savedAccess = picker.dataset.savedAccess;
         const savedDepartments = JSON.parse(picker.dataset.savedDepartments || '[]');
         const adminAccess = @json(\App\Http\Requests\UserRequest::ADMIN);
-        const departmentAccess = @json(\App\Http\Requests\UserRequest::DEPARTMENTS);
+        const typeLabels = { @json(\App\Http\Requests\UserRequest::SMU): 'an SMU user', @json(\App\Http\Requests\UserRequest::DEPARTMENT): 'a department user' };
+
+        // SMU users and department users both choose departments and initiatives; administrators don't.
+        function picksDepartments(value) {
+            return Object.prototype.hasOwnProperty.call(typeLabels, value);
+        }
 
         function access() {
             const chosen = accessInputs.find(function (input) { return input.checked; });
@@ -147,7 +152,7 @@
 
         // Warns when saving would take away a department the user has now.
         function showMoved(ticked) {
-            const removed = access() === departmentAccess
+            const removed = picksDepartments(access())
                 ? savedDepartments.filter(function (name) { return ticked.indexOf(name) < 0; })
                 : [];
 
@@ -162,9 +167,13 @@
                 ? 'Saving will remove this user from ' + (names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + ', and from its initiatives.'
                 : '';
 
-            if (savedAccess === departmentAccess && access() === adminAccess) {
+            if (picksDepartments(savedAccess) && access() === adminAccess) {
                 noteMoved.hidden = false;
                 noteMoved.textContent = 'Saving will make this user an administrator, who can open and manage everything.';
+            } else if (picksDepartments(savedAccess) && picksDepartments(access()) && savedAccess !== access()) {
+                // SMU user ⇄ department user changes what they can do on every initiative they open.
+                noteMoved.hidden = false;
+                noteMoved.textContent = (noteMoved.textContent ? noteMoved.textContent + ' ' : '') + 'Saving will make this user ' + typeLabels[access()] + '.';
             }
         }
 
@@ -173,10 +182,10 @@
 
             noteNone.hidden = value !== '';
             noteAdmin.hidden = value !== adminAccess;
-            steps.hidden = value !== departmentAccess;
+            steps.hidden = ! picksDepartments(value);
 
             // An administrator's form sends no departments or initiatives.
-            deptBoxes.forEach(function (box) { box.disabled = value !== departmentAccess || box.closest('fieldset').disabled; });
+            deptBoxes.forEach(function (box) { box.disabled = ! picksDepartments(value) || box.closest('fieldset').disabled; });
 
             showDepartments();
         }

@@ -49,7 +49,7 @@ class DepartmentResponseFormTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->department = User::factory()->create()->assignRole('sed');
+        $this->department = User::factory()->create()->assignRole(['department-user', 'sed']);
         $this->department->givePermissionTo('sed.psrp_phase_1');
 
         $list = InitiativeFile::create([
@@ -235,7 +235,7 @@ class DepartmentResponseFormTest extends TestCase
         $this->submit(['images' => [UploadedFile::fake()->image('a.jpg')]]);
         $image = DepartmentResponseImage::sole();
 
-        $outsider = User::factory()->create()->assignRole('sed');
+        $outsider = User::factory()->create()->assignRole(['department-user', 'sed']);
         $outsider->givePermissionTo('sed.psrp_phase_2');
 
         $this->actingAs($outsider)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertForbidden();

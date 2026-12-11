@@ -70,7 +70,7 @@ CSV;
 
         $this->campaign = Initiative::where('table_name', 'ind_asaan_karobar_card')->firstOrFail();
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->viewer = User::factory()->create()->assignRole('ind');
+        $this->viewer = User::factory()->create()->assignRole(['smu-user', 'ind']);
         $this->viewer->givePermissionTo('ind.asaan_karobar_card');
     }
 
@@ -201,7 +201,7 @@ CSV;
 
     public function test_someone_without_access_cannot_open_the_page(): void
     {
-        $other = User::factory()->create()->assignRole('ind');
+        $other = User::factory()->create()->assignRole(['smu-user', 'ind']);
 
         $this->actingAs($other)->get(route('initiatives.show', $this->campaign))->assertForbidden();
         $this->actingAs($other)->getJson(route('initiatives.asaan-karobar-card.data', $this->campaign))->assertForbidden();

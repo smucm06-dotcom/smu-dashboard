@@ -401,6 +401,19 @@
         background: #FBF5E6;
     }
 
+    /* The user type: SMU user, or (blue) Department user. */
+    .um-badge--type {
+        font-weight: 700;
+        color: var(--primary);
+        background: var(--primary-light);
+        border: 1px solid currentColor;
+    }
+
+    .um-badge--dept-user {
+        color: #1F4E8C;
+        background: #EAF1FB;
+    }
+
     /* A call center campaign in the initiatives list. */
     .um-badge--call {
         flex-shrink: 0;
@@ -833,9 +846,10 @@
         gap: 5px;
     }
 
+    /* Administrator, SMU user and Department user: side by side where they fit. */
     .um-roles-choice {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: 10px;
         min-width: 0;
         margin: 0;

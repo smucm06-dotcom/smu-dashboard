@@ -25,6 +25,11 @@ class AccessControlSeeder extends Seeder
         DB::transaction(function () use ($shortNames) {
             Role::updateOrCreate(['name' => Role::ADMIN, 'guard_name' => self::GUARD]);
 
+            // SMU user and Department user, given to every user who is not an admin.
+            foreach (array_keys(Role::USER_TYPES) as $type) {
+                Role::updateOrCreate(['name' => $type, 'guard_name' => self::GUARD]);
+            }
+
             foreach (Department::with('initiatives')->get() as $department) {
                 $code = strtolower($department->code);
 

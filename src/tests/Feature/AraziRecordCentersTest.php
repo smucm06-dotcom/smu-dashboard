@@ -69,7 +69,7 @@ CSV;
 
         $this->campaign = Initiative::where('table_name', 'bor_arazi_record_centers')->firstOrFail();
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->viewer = User::factory()->create()->assignRole('bor');
+        $this->viewer = User::factory()->create()->assignRole(['smu-user', 'bor']);
         $this->viewer->givePermissionTo('bor.arazi_record_centers');
     }
 
@@ -258,7 +258,7 @@ CSV;
 
     public function test_someone_without_access_cannot_open_the_page(): void
     {
-        $other = User::factory()->create()->assignRole('bor');
+        $other = User::factory()->create()->assignRole(['smu-user', 'bor']);
 
         $this->actingAs($other)->get(route('initiatives.show', $this->campaign))->assertForbidden();
         $this->actingAs($other)->getJson(route('initiatives.arazi-record-centers.data', $this->campaign))->assertForbidden();

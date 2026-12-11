@@ -55,7 +55,7 @@ class AccessControlTest extends TestCase
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
 
         // Belongs to School Education and can open Phase 1 only.
-        $this->viewer = User::factory()->create()->assignRole('sed');
+        $this->viewer = User::factory()->create()->assignRole(['smu-user', 'sed']);
         $this->viewer->givePermissionTo('sed.psrp_phase_1');
     }
 
@@ -83,7 +83,7 @@ class AccessControlTest extends TestCase
             'email' => 'ali@example.test',
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
-            'access' => 'departments',
+            'access' => 'smu',
             'departments' => ['sed'],
             'permissions' => [$this->phaseOne->permission->id],
         ], $changes);
@@ -146,7 +146,7 @@ class AccessControlTest extends TestCase
         // initiative needs a permission and a listed short name, but not the other way round.
         $this->assertGreaterThan(0, Initiative::count());
         $this->assertSame(Initiative::count(), Permission::count());
-        $this->assertSame(Department::count() + 1, Role::count());
+        $this->assertSame(Department::count() + 1 + count(Role::USER_TYPES), Role::count());
 
         $listed = array_keys(require database_path('data/initiative_short_names.php'));
 
@@ -370,7 +370,7 @@ class AccessControlTest extends TestCase
 
     public function test_a_user_with_no_initiatives_is_told_so(): void
     {
-        $user = User::factory()->create()->assignRole('sed');
+        $user = User::factory()->create()->assignRole(['smu-user', 'sed']);
 
         $this->actingAs($user)->get(route('departments.show', $this->school))
             ->assertOk()
@@ -425,7 +425,7 @@ class AccessControlTest extends TestCase
         $this->assertTrue(Hash::check('Secret1234', $user->password));
         $this->assertTrue($user->must_change_password);
         $this->assertTrue($user->is_active);
-        $this->assertSame(['sed'], $user->getRoleNames()->all());
+        $this->assertSame(['sed', 'smu-user'], $user->getRoleNames()->sort()->values()->all());
         $this->assertSame(['sed.psrp_phase_1', 'sed.psrp_phase_2'], $user->getPermissionNames()->sort()->values()->all());
     }
 
@@ -478,7 +478,7 @@ class AccessControlTest extends TestCase
 
     public function test_the_list_filters_work(): void
     {
-        $other = User::factory()->create()->assignRole('ene');
+        $other = User::factory()->create()->assignRole(['smu-user', 'ene']);
 
         $this->actingAs($this->admin);
 
@@ -506,7 +506,7 @@ class AccessControlTest extends TestCase
 
         $user = $this->viewer->fresh();
 
-        $this->assertSame(['ene'], $user->getRoleNames()->all());
+        $this->assertSame(['ene', 'smu-user'], $user->getRoleNames()->sort()->values()->all());
         $this->assertSame(['ene.free_solar_panel'], $user->getPermissionNames()->all());
         $this->assertFalse($user->canOpenInitiative($this->phaseOne));
     }
@@ -612,7 +612,7 @@ class AccessControlTest extends TestCase
 
     public function test_login_works_for_an_active_user(): void
     {
-        $user = User::factory()->create(['password' => 'Secret1234'])->assignRole('sed');
+        $user = User::factory()->create(['password' => 'Secret1234'])->assignRole(['smu-user', 'sed']);
 
         $this->login($user->email, 'Secret1234')->assertRedirect(route('departments.index'));
         $this->assertAuthenticatedAs($user);
@@ -688,7 +688,7 @@ class AccessControlTest extends TestCase
 
         $user = User::where('email', 'ali@example.test')->firstOrFail();
 
-        $this->assertSame(['ene', 'sed'], $user->getRoleNames()->sort()->values()->all());
+        $this->assertSame(['ene', 'sed', 'smu-user'], $user->getRoleNames()->sort()->values()->all());
         $this->assertSame(['ene.free_solar_panel', 'sed.psrp_phase_1'], $user->getPermissionNames()->sort()->values()->all());
         $this->assertSame(['Energy', 'School Education'], $user->departments()->pluck('name')->all());
 
@@ -733,7 +733,7 @@ class AccessControlTest extends TestCase
         $health = Department::create(['code' => 'HPD', 'name' => 'Health']);
         $this->seed(AccessControlSeeder::class);
 
-        $user = User::factory()->create()->assignRole(['sed', 'ene']);
+        $user = User::factory()->create()->assignRole(['smu-user', 'sed', 'ene']);
         $user->givePermissionTo(['sed.psrp_phase_1', 'ene.free_solar_panel']);
         $this->storedFile($this->phaseOne);
         $this->storedFile($this->phaseTwo);
@@ -764,7 +764,7 @@ class AccessControlTest extends TestCase
 
     public function test_a_user_with_several_departments_is_told_when_one_has_nothing_for_them(): void
     {
-        $user = User::factory()->create()->assignRole(['sed', 'ene']);
+        $user = User::factory()->create()->assignRole(['smu-user', 'sed', 'ene']);
         $user->givePermissionTo('sed.psrp_phase_1');
 
         $this->actingAs($user)->get(route('departments.show', $this->energy))
@@ -780,7 +780,7 @@ class AccessControlTest extends TestCase
             ->put(route('users.update', $this->viewer), $this->validUser(['email' => $this->viewer->email, 'password' => '', 'password_confirmation' => '', 'departments' => ['sed', 'ene'], 'permissions' => [$this->phaseOne->permission->id, $this->solar->permission->id]]))
             ->assertRedirect(route('users.index'));
 
-        $this->assertSame(['ene', 'sed'], $this->viewer->fresh()->getRoleNames()->sort()->values()->all());
+        $this->assertSame(['ene', 'sed', 'smu-user'], $this->viewer->fresh()->getRoleNames()->sort()->values()->all());
 
         $this->actingAs($this->admin)
             ->put(route('users.update', $this->viewer), $this->validUser(['email' => $this->viewer->email, 'password' => '', 'password_confirmation' => '', 'departments' => ['ene'], 'permissions' => [$this->solar->permission->id]]))
@@ -788,7 +788,7 @@ class AccessControlTest extends TestCase
 
         $user = $this->viewer->fresh();
 
-        $this->assertSame(['ene'], $user->getRoleNames()->all());
+        $this->assertSame(['ene', 'smu-user'], $user->getRoleNames()->sort()->values()->all());
         $this->assertSame(['ene.free_solar_panel'], $user->getPermissionNames()->all());
         $this->actingAs($user)->get(route('departments.index'))->assertRedirect(route('departments.show', $this->energy));
     }
@@ -801,7 +801,7 @@ class AccessControlTest extends TestCase
 
         $this->assertStringContainsString('name="departments[]" value="sed" data-label="School Education" checked', $page);
         $this->assertStringContainsString('name="departments[]" value="ene" data-label="Energy" checked', $page);
-        $this->assertStringContainsString('name="access" value="departments" checked', $page);
+        $this->assertStringContainsString('name="access" value="smu" checked', $page);
     }
 
     public function test_each_password_box_in_settings_has_a_show_button(): void
