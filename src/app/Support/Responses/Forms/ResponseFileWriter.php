@@ -5,6 +5,7 @@ namespace App\Support\Responses\Forms;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\User;
+use App\Support\Responses\LatestResponseFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -99,11 +100,8 @@ class ResponseFileWriter
     {
         $import = $form->import();
         $fields = $import->columnDefinitions();
-        $file = InitiativeFile::query()
-            ->where('initiative_id', $initiative->id)
-            ->where('type', InitiativeFile::TYPE_DEPARTMENT_RESPONSE)
-            ->latest('id')
-            ->first();
+        // The latest CSV or Excel response file: a PDF letter uploaded after it is not a response sheet.
+        $file = LatestResponseFile::of($initiative);
 
         $disk = Storage::disk('local');
         $extension = $file === null ? 'xlsx' : strtolower(pathinfo($file->stored_path, PATHINFO_EXTENSION));

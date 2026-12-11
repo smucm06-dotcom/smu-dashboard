@@ -48,7 +48,7 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->department = User::factory()->create()->assignRole('sed');
+        $this->department = User::factory()->create()->assignRole(['department-user', 'sed']);
         $this->department->givePermissionTo('sed.additional_classrooms');
 
         $list = InitiativeFile::create([
@@ -136,7 +136,7 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
 
     public function test_only_users_of_additional_classrooms_submit_here(): void
     {
-        $other = User::factory()->create()->assignRole('sed');
+        $other = User::factory()->create()->assignRole(['department-user', 'sed']);
 
         $this->actingAs($other)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertForbidden();
         $this->actingAs($this->admin)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertSessionHas('initiativeFileSaved');

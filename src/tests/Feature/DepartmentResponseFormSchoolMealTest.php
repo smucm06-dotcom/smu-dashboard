@@ -48,7 +48,7 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->department = User::factory()->create()->assignRole('sed');
+        $this->department = User::factory()->create()->assignRole(['department-user', 'sed']);
         $this->department->givePermissionTo('sed.school_meal');
 
         $list = InitiativeFile::create([
@@ -164,7 +164,7 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
 
     public function test_only_users_of_school_meal_submit_here(): void
     {
-        $other = User::factory()->create()->assignRole('sed');
+        $other = User::factory()->create()->assignRole(['department-user', 'sed']);
 
         $this->actingAs($other)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertForbidden();
         $this->actingAs($this->admin)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertSessionHas('initiativeFileSaved');

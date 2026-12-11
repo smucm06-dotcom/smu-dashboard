@@ -43,7 +43,7 @@ class ReportMultiUploadTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->viewer = User::factory()->create()->assignRole('sed');
+        $this->viewer = User::factory()->create()->assignRole(['smu-user', 'sed']);
         $this->viewer->givePermissionTo('sed.psrp_phase_1');
     }
 

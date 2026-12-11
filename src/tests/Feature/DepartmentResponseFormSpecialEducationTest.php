@@ -48,7 +48,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->department = User::factory()->create()->assignRole('spe');
+        $this->department = User::factory()->create()->assignRole(['department-user', 'spe']);
         $this->department->givePermissionTo('spe.special_education_institutes');
 
         $list = InitiativeFile::create([
@@ -175,7 +175,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
 
     public function test_only_users_of_special_education_submit_here(): void
     {
-        $other = User::factory()->create()->assignRole('spe');
+        $other = User::factory()->create()->assignRole(['department-user', 'spe']);
 
         $this->actingAs($other)->post(route('initiatives.responses.report.store', $this->initiative), $this->fields())->assertForbidden();
         $this->actingAs($other)->getJson(route('initiatives.responses.reports', [$this->initiative, 'e' => '36130244']))->assertForbidden();

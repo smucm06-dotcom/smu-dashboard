@@ -172,6 +172,9 @@ class InitiativeFileController extends Controller
 
     public function download(Initiative $initiative, InitiativeFile $file)
     {
+        // Department users download only some files (see InitiativePolicy::downloadFile).
+        Gate::authorize('downloadFile', [$initiative, $file]);
+
         abort_unless(Storage::disk('local')->exists($file->stored_path), 404);
 
         return Storage::disk('local')->download($file->stored_path, $file->original_name);

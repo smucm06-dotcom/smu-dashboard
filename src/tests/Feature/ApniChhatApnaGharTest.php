@@ -76,7 +76,7 @@ CSV;
 
         $this->campaign = Initiative::where('table_name', 'hudphe_apni_chhat_apna_ghar')->firstOrFail();
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->viewer = User::factory()->create()->assignRole('hudphe');
+        $this->viewer = User::factory()->create()->assignRole(['smu-user', 'hudphe']);
         $this->viewer->givePermissionTo('hudphe.apni_chhat_apna_ghar');
     }
 
@@ -295,7 +295,7 @@ CSV;
 
     public function test_someone_without_access_cannot_open_the_page(): void
     {
-        $other = User::factory()->create()->assignRole('hudphe');
+        $other = User::factory()->create()->assignRole(['smu-user', 'hudphe']);
 
         $this->actingAs($other)->get(route('initiatives.show', $this->campaign))->assertForbidden();
         $this->actingAs($other)->getJson(route('initiatives.apni-chhat-apna-ghar.data', $this->campaign))->assertForbidden();

@@ -48,7 +48,7 @@ class DepartmentResponseFormPhase2Test extends TestCase
         $this->seed(AccessControlSeeder::class);
 
         $this->admin = User::factory()->create()->assignRole(Role::ADMIN);
-        $this->department = User::factory()->create()->assignRole('sed');
+        $this->department = User::factory()->create()->assignRole(['department-user', 'sed']);
         $this->department->givePermissionTo('sed.psrp_phase_2');
 
         $list = InitiativeFile::create([
@@ -146,7 +146,7 @@ class DepartmentResponseFormPhase2Test extends TestCase
 
     public function test_only_users_of_phase_2_submit_here(): void
     {
-        $phase1User = User::factory()->create()->assignRole('sed');
+        $phase1User = User::factory()->create()->assignRole(['department-user', 'sed']);
 
         $this->actingAs($phase1User)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertForbidden();
         $this->actingAs($this->admin)->post(route('initiatives.responses.store', $this->initiative), $this->fields())->assertSessionHas('initiativeFileSaved');

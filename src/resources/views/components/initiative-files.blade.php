@@ -103,6 +103,16 @@
         }
     }
 
+    // Only the buttons and files this user may see (InitiativePolicy): a department user gets the reports and,
+    // of the department responses, the latest file and PDF letters; the visit files and department list are
+    // left out. The download address checks the same rule.
+    $viewer = auth()->user();
+    $types = array_filter($types, fn ($config, $type) => $viewer?->can('seeFiles', [$initiative, $type]) ?? false, ARRAY_FILTER_USE_BOTH);
+
+    if ($viewer?->isDepartmentUser()) {
+        $files = $files->map(fn ($list) => $list->filter(fn ($file) => $viewer->can('downloadFile', [$initiative, $file]))->values());
+    }
+
     // The response file whose replies the page uses now. A new CSV or Excel file replaces it.
     $currentResponse = $files->get($responseType, collect())
         ->first(fn ($file) => strtolower(pathinfo($file->original_name, PATHINFO_EXTENSION)) !== 'pdf');
