@@ -10,13 +10,14 @@ use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomSchool;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomVisit;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // Construction of Additional Classrooms: the findings design, with the uploads and the records
 // table at the end of the page, as on Special Education.
-class AdditionalClassroomsController extends Controller
+class AdditionalClassroomsController extends Controller implements HasCardFigures
 {
     // Upload, filters and CSV download work the same as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -235,6 +236,17 @@ class AdditionalClassroomsController extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative, app(AdditionalClassroomsDashboard::class))['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return app(AdditionalClassroomsDashboard::class)->version();
     }
 
     // The design's five cards, with the line under each. They show all of Punjab here, and the

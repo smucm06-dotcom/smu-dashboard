@@ -8,13 +8,14 @@ use App\Http\Controllers\Initiatives\SchoolEducation\Concerns\ManagesPsrpVisits;
 use App\Imports\Initiatives\LocalGovernment\PdpVisitImport;
 use App\Models\Initiative;
 use App\Models\Initiatives\LocalGovernment\PdpVisit;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 // Chief Minister Punjab Development Program (PDP), under Local Government & Community Development: the
 // Punjab Development Program design, with the four uploads and the records table below it, as on the other
 // initiative pages.
-class PunjabDevelopmentProgramController extends Controller
+class PunjabDevelopmentProgramController extends Controller implements HasCardFigures
 {
     // Upload and CSV download work the same as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -194,6 +195,17 @@ class PunjabDevelopmentProgramController extends Controller
         $this->ensureThisInitiative($initiative);
 
         return $this->uploadVisits($request, $initiative, $import);
+    }
+
+    // The card on the department's page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version();
     }
 
     // The design's four cards, numbered 1 to 4 by the page's styles, with the design's line under each. They

@@ -4,6 +4,7 @@ use App\Http\Controllers\Initiatives\HousingUrbanDevelopment\PunjabSaafPaniAutho
 use App\Http\Controllers\Initiatives\LocalGovernment\PunjabDevelopmentProgramController;
 use App\Http\Controllers\Initiatives\LocalGovernment\UcMcOfficeServiceDeliveryController;
 use App\Http\Controllers\Initiatives\SchoolEducation\AdditionalClassroomsController;
+use App\Http\Controllers\Initiatives\SchoolEducation\EarlyChildhoodCareEducationController;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase1Controller;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase2Controller;
 use App\Http\Controllers\Initiatives\SchoolEducation\SchoolMealProgramController;
@@ -15,6 +16,7 @@ return [
     'special_education_institutes' => SpecialEducationInstitutesController::class,
     'additional_classrooms' => AdditionalClassroomsController::class,
     'punjab_schools_meal_program' => SchoolMealProgramController::class,
+    'early_childhood_care_education' => EarlyChildhoodCareEducationController::class,
     'lgcd_uc_mc_office_service_delivery' => UcMcOfficeServiceDeliveryController::class,
     'punjab_saaf_pani_authority' => PunjabSaafPaniAuthorityController::class,
     'lgcd_punjab_development_program' => PunjabDevelopmentProgramController::class,

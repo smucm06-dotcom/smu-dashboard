@@ -40,12 +40,14 @@ class UserController extends Controller
             'roles' => Role::forSelection(),
             'topbar' => [
                 'title' => 'Users',
-                'description' => 'Add users, choose their departments, and decide which initiatives each of them can open.',
+                'description' => 'Add SMU and department users, choose their departments, and decide which initiatives each of them can open.',
                 'stats' => [
                     ['label' => 'Total Users', 'value' => User::count()],
                     ['label' => 'Active Users', 'value' => User::where('is_active', true)->count()],
                     ['label' => 'Disabled Users', 'value' => User::where('is_active', false)->count()],
                     ['label' => 'Admins', 'value' => User::whereHas('roles', fn ($role) => $role->where('name', Role::ADMIN))->count()],
+                    ['label' => 'SMU Users', 'value' => User::whereHas('roles', fn ($role) => $role->where('name', Role::SMU_USER))->count()],
+                    ['label' => 'Dept. Users', 'value' => User::whereHas('roles', fn ($role) => $role->where('name', Role::DEPARTMENT_USER))->count()],
                 ],
             ],
         ]);
@@ -147,7 +149,7 @@ class UserController extends Controller
     {
         $isNew = ! $user->exists;
         $savedDepartments = $user->roles->whereNotNull('department_id')->pluck('name')->values()->all();
-        $savedAccess = $isNew ? null : ($user->isAdmin() ? UserRequest::ADMIN : UserRequest::DEPARTMENTS);
+        $savedAccess = $isNew ? null : UserRequest::accessOf($user);
 
         return [
             'user' => $user,

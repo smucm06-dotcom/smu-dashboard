@@ -7,6 +7,7 @@ use App\Imports\InitiativeFileImport;
 use App\Imports\SpreadsheetReader;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
+use App\Support\Responses\ResponseFileUpload;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -62,6 +63,13 @@ class InitiativeFileController extends Controller
 
         $upload = $request->file('file');
         $extension = strtolower($upload->getClientOriginalExtension());
+
+        // A response file that adds to the replies already saved (School Education) is checked and saved its own way.
+        if ($type === InitiativeFile::TYPE_DEPARTMENT_RESPONSE && $extension !== 'pdf'
+            && ($appending = ResponseFileUpload::importFor($initiative)) !== null) {
+            return app(ResponseFileUpload::class)->upload($initiative, $upload, $appending);
+        }
+
         $import = $this->importFor($initiative, $type, $extension);
 
         // Everything is read and checked first, so a bad file changes nothing.
@@ -164,6 +172,9 @@ class InitiativeFileController extends Controller
 
     public function download(Initiative $initiative, InitiativeFile $file)
     {
+        // Department users download only some files (see InitiativePolicy::downloadFile).
+        Gate::authorize('downloadFile', [$initiative, $file]);
+
         abort_unless(Storage::disk('local')->exists($file->stored_path), 404);
 
         return Storage::disk('local')->download($file->stored_path, $file->original_name);
@@ -179,6 +190,8 @@ class InitiativeFileController extends Controller
         }
 
         try {
+            // Replies that a response file added stay on the page when the file goes.
+            ResponseFileUpload::keepReplies($initiative, $file);
             $this->remove($file);
         } catch (QueryException $e) {
             report($e);

@@ -66,6 +66,19 @@ class User extends Authenticatable
         return $this->hasRole(Role::ADMIN);
     }
 
+    // SMU staff (see Role): they upload report PDFs and download every file of the initiatives they open.
+    public function isSmuUser(): bool
+    {
+        return $this->hasRole(Role::SMU_USER);
+    }
+
+    // The department's own staff (see Role): they submit replies on the page and download only the reports
+    // and the latest response file.
+    public function isDepartmentUser(): bool
+    {
+        return $this->hasRole(Role::DEPARTMENT_USER);
+    }
+
     // The departments this user belongs to, through their roles, by name. A user can belong to several;
     // admins belong to none, because they can open everything.
     public function departments(): Collection

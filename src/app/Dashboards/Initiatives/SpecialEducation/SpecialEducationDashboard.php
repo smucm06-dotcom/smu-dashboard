@@ -2,6 +2,8 @@
 
 namespace App\Dashboards\Initiatives\SpecialEducation;
 
+use App\Imports\Initiatives\SpecialEducation\SpecialEducationResponseImport;
+use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationInstitute;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationResponse;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationVisit;
@@ -13,7 +15,7 @@ use Illuminate\Support\Collection;
 class SpecialEducationDashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 2;
+    private const DATA_VERSION = 3;
 
     // Changes whenever any of the sources change.
     public function version(): string
@@ -25,6 +27,11 @@ class SpecialEducationDashboard
             $parts[] = (clone $table)->count();
             $parts[] = (clone $table)->max('updated_at');
         }
+
+        // Photos submitted with replies (Submit response).
+        $images = $this->images()->toBase();
+        $parts[] = (clone $images)->count();
+        $parts[] = (clone $images)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -239,6 +246,12 @@ class SpecialEducationDashboard
         $current = null;
         $groupKey = null;
 
+        // Photos submitted with a report on the page belong to the report: its institute, district and SMU
+        // report date, as an upload matches reports (see ReportResponseForm).
+        $import = app(SpecialEducationResponseImport::class);
+        $imagesOf = $this->images()->whereNotNull('report_key')->orderBy('position')->orderBy('id')->toBase()->get(['id', 'report_key'])
+            ->groupBy('report_key')->map(fn ($images) => $images->pluck('id')->all())->all();
+
         foreach (SpecialEducationResponse::query()->toBase()->orderBy('id')->get() as $row) {
             $key = implode('|', [$row->initiative_file_id, $row->source_sr, $row->district, $row->institution_name]);
 
@@ -251,6 +264,7 @@ class SpecialEducationDashboard
                 $current = [
                     'sr' => $row->source_sr === null ? null : (int) $row->source_sr,
                     'district' => $row->district,
+                    'name' => $row->institution_name,
                     'named' => $row->institution_name !== null,
                     'emis' => null,
                     'sd' => null,
@@ -282,6 +296,10 @@ class SpecialEducationDashboard
 
         foreach ($reports as $id => &$report) {
             $report['id'] = $id + 1;
+            $report['im'] = $imagesOf[$import->keyOfReport(
+                ['source_sr' => $report['sr'], 'district' => $report['district'], 'institution_name' => $report['name']],
+                $report['sd']
+            )] ?? [];
             $report['it'] = array_map(function ($item) use (&$texts) {
                 $indexes = [];
                 foreach ($item['replies'] as $reply) {
@@ -378,7 +396,15 @@ class SpecialEducationDashboard
             // The visit the report was written from: the latest one on or before its date.
             'vd' => $school === null ? null : $this->visitBefore($school, $report['sd']),
             'it' => $report['it'],
+            // Photos submitted with the reply, by id (see initiatives.responses.image).
+            'im' => $report['im'] ?? [],
         ];
+    }
+
+    // Photos submitted with Special Education replies.
+    private function images()
+    {
+        return DepartmentResponseImage::query()->where('response_table', (new SpecialEducationResponse)->getTable());
     }
 
     private function visitBefore(array $school, ?string $date): ?string

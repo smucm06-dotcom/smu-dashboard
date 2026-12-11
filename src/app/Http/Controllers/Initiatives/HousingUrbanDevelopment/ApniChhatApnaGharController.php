@@ -9,13 +9,14 @@ use App\Http\Controllers\Initiatives\SchoolEducation\Concerns\ManagesPsrpVisits;
 use App\Models\CallCenterUpload;
 use App\Models\Initiative;
 use App\Models\Initiatives\HousingUrbanDevelopment\ApniChhatApnaGharCall;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 // Apni Chhat Apna Ghar, a call center campaign: the "Apni Chhat Apna Ghar Call Center Feedback" design, worked out
 // on the server from the uploads (ApniChhatApnaGharDashboard), with the four uploads and every call below it in
 // place of the design's "About the data".
-class ApniChhatApnaGharController extends Controller
+class ApniChhatApnaGharController extends Controller implements HasCardFigures
 {
     // Filters, CSV download and the figures' download work as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -181,6 +182,17 @@ class ApniChhatApnaGharController extends Controller
             $table['columns'],
             'apni-chhat-apna-ghar-calls-'.now()->format('Y-m-d').'.csv'
         );
+    }
+
+    // The card on the Call Center page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version();
     }
 
     // The design's four cards, with their lines, numbered by the page's styles (the user, 4 Dec 2026: "the cards

@@ -17,14 +17,17 @@
             $campaign = $card['initiative'];
             $summary = $card['summary'];
         @endphp
-        <a href="{{ route('initiatives.show', $campaign) }}" class="cc-card">
+        @php($figures = ($summary !== null && $summary['calls'] > 0) ? ($cardFigures[$campaign->id] ?? null) : null)
+        <a href="{{ route('initiatives.show', $campaign) }}" @class(['cc-card', 'has-figures' => $figures !== null])>
             <div class="cc-icon"><i data-lucide="headset" aria-hidden="true"></i></div>
 
             <div class="cc-details">
                 <h4>{{ $campaign->name }}</h4>
                 <span class="cc-dept">{{ $campaign->department?->name }}</span>
 
-                @if ($summary !== null && $summary['calls'] > 0)
+                @if ($figures !== null)
+                    {{-- The campaign's own banner figures are shown below. --}}
+                @elseif ($summary !== null && $summary['calls'] > 0)
                     <span class="cc-figures">
                         <b>{{ number_format($summary['calls']) }}</b> calls
                         &middot; <b>{{ number_format($summary['people']) }}</b> {{ $summary['peopleLabel'] ?? 'people' }}
@@ -38,6 +41,10 @@
             </div>
 
             <div class="cc-arrow"><i data-lucide="arrow-up-right" aria-hidden="true"></i></div>
+
+            @if ($figures !== null)
+                @include('departments.partials.initiative-card-figures', ['figures' => $figures])
+            @endif
         </a>
     @empty
         <div class="cc-empty">
@@ -93,4 +100,9 @@
 </style>
 {{-- The banner's cards are numbered 1, 2, 3, 4, as on the Departments page. --}}
 @include('departments.partials.topbar-numbers')
+@endpush
+
+{{-- The figures on the campaign cards, styled as on the departments' initiative cards. --}}
+@push('styles')
+@include('departments.partials.initiative-card-figures-styles')
 @endpush

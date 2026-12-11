@@ -11,7 +11,7 @@
     <div class="um-head">
         <div>
             <h3>All users</h3>
-            <p>Each user belongs to one department and can open only the initiatives given to them.</p>
+            <p>Administrators manage everything. SMU users and department users belong to one or more departments and open only the initiatives given to them.</p>
         </div>
 
         <a class="um-btn um-btn--primary" href="{{ route('users.create') }}">
@@ -81,8 +81,8 @@
                 <tbody>
                     @foreach ($users as $listedUser)
                         @php
-                            // Administrator, or each department the user belongs to, by name.
-                            $userRoles = $listedUser->roles->sortBy(fn ($role) => [$role->isAdmin() ? 0 : 1, $role->label()])->values();
+                            // Administrator, or the user type (SMU user, Department user) then each department, by name.
+                            $userRoles = $listedUser->roles->sortBy(fn ($role) => [$role->isAdmin() ? 0 : ($role->isUserType() ? 1 : 2), $role->label()])->values();
                             $isAdminUser = $userRoles->contains(fn ($role) => $role->isAdmin());
                             $access = $listedUser->permissions->map(fn ($permission) => $permission->initiative?->shortName())->filter()->sort()->values();
                             $isSelf = $listedUser->is(auth()->user());
@@ -101,7 +101,7 @@
                             <td data-label="Role or departments">
                                 <div class="um-roles">
                                     @forelse ($userRoles as $role)
-                                        <span @class(['um-badge', 'um-badge--admin' => $role->isAdmin()])>{{ $role->label() }}</span>
+                                        <span @class(['um-badge', 'um-badge--admin' => $role->isAdmin(), 'um-badge--type' => $role->isUserType(), 'um-badge--dept-user' => $role->name === \App\Models\Role::DEPARTMENT_USER])>{{ $role->label() }}</span>
                                     @empty
                                         <span class="um-muted">No role</span>
                                     @endforelse

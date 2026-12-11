@@ -9,7 +9,7 @@
     $importResult = session('psrpImport');
 @endphp
 
-<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.school-meal.data', $initiative) }}">
+<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.school-meal.data', $initiative) }}" data-image-url="{{ route('initiatives.responses.image', [$initiative, '__id__']) }}">
 
     <nav class="psrp-breadcrumb psrp-wrap" aria-label="Breadcrumb">
         <a href="{{ route('departments.index') }}">Departments</a>
@@ -216,7 +216,9 @@
                 :initiative="$initiative"
                 :files="$files"
                 :visits-upload-url="route('initiatives.school-meal.import', $initiative)"
-            />
+            >
+                <x-response-form :initiative="$initiative" />
+            </x-initiative-files>
 
             <div id="psrpRecordsBody">
                 @include('initiatives.school_education.psrp_shared.records')

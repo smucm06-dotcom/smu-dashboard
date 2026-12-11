@@ -17,8 +17,6 @@ class PsrpPhase2 extends Model
             'clean_drinking_water_available' => 'boolean',
             'boundary_wall_available' => 'boolean',
 
-            'students_at_handover' => 'integer',
-            'students_enrolled' => 'integer',
             'total_washrooms' => 'integer',
             'total_classrooms' => 'integer',
             'total_desks' => 'integer',

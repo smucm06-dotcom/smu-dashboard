@@ -5,6 +5,15 @@
   'use strict';
 
   var page = document.getElementById('psrpPage');
+
+  // A reply's photos, submitted with it on the page: small squares that open the photo in a new tab.
+  function replyImages(r) {
+    if (!r.im || !r.im.length) return '';
+    return '<small>Photos</small><span class="resp-imgs">' + r.im.map(function (id, i) {
+      var url = esc(page.dataset.imageUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the reply" loading="lazy"></a>';
+    }).join('') + '</span>';
+  }
   var ALL = [], VIEW = [], BY_EMIS = {}, TWICE = 0;
 
   var ISSUES = [
@@ -376,7 +385,7 @@
     if (r) {
       h += '<div class="p-sec"><h3>Department reply' + (r.dt ? ', ' + esc(r.dt) : '') + '</h3><div class="reply">' +
         (r.rm ? '<p><small>Sent to the department</small>' + esc(r.rm) + '</p>' : '') +
-        '<p><small>Department said</small>' + esc(r.tx) + '</p></div></div>';
+        '<p><small>Department said</small>' + esc(r.tx) + '</p>' + replyImages(r) + '</div></div>';
     }
     if (v) {
       h += '<div class="p-sec"><h3>Visit findings</h3>' + rows([

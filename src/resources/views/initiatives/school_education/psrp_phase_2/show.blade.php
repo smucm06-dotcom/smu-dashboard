@@ -9,7 +9,7 @@
     $importResult = session('psrpImport');
 @endphp
 
-<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.psrp-phase-2.data', $initiative) }}">
+<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.psrp-phase-2.data', $initiative) }}" data-image-url="{{ route('initiatives.responses.image', [$initiative, '__id__']) }}">
 
     <nav class="psrp-breadcrumb psrp-wrap" aria-label="Breadcrumb">
         <a href="{{ route('departments.index') }}">Departments</a>
@@ -78,7 +78,7 @@
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 .5 15h15L8 1Zm-.8 5h1.6v5H7.2V6Zm0 6h1.6v1.6H7.2V12Z"/></svg>
                 <div id="caveat"></div>
             </div>
-            <div class="since" id="since"></div>
+            <div class="since since-single" id="since"></div>
         </section>
 
         <section id="mapsec" aria-labelledby="h-map">
@@ -163,7 +163,9 @@
                 :files="$files"
                 :visits-upload-url="route('initiatives.psrp-phase-2.import', $initiative)"
                 visit-match="visit date"
-            />
+            >
+                <x-response-form :initiative="$initiative" />
+            </x-initiative-files>
 
             <div id="psrpRecordsBody">
                 @include('initiatives.school_education.psrp_shared.records')

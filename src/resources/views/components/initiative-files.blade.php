@@ -75,6 +75,20 @@
         ],
     ];
 
+    // Where the response file adds to the replies already saved (School Education), each upload is kept and
+    // none replaces another, so the window says how replies are matched and checked.
+    $appendingResponses = \App\Support\Responses\ResponseFileUpload::importFor($initiative);
+
+    if ($appendingResponses !== null) {
+        $types[$responseType]['notes'] = [
+            'Upload the department\'s same file each time they add replies. Replies are matched by '.$appendingResponses->matchedBy().', so nothing is added twice.',
+            'New replies are added and changed ones are updated. Replies no longer in the file are kept, and every uploaded file stays in the list.',
+            'The headings must be: '.implode(', ', $appendingResponses->headings()).'. The headings and every row are checked first. If anything is wrong, nothing is saved and each problem is listed.',
+            'PDF letters from the department are kept beside them.',
+        ];
+        $types[$responseType]['deleteWarning'] = 'Only the file is removed. Replies already saved from it stay on this page.';
+    }
+
     // A page can word a button's window its own way (the call center pages: typeOverrides), and have a
     // button's file read in the background with a progress bar (backgroundUploads: type => upload address,
     // see call_center/shared/upload-progress). Other pages pass neither and keep the wording above.
@@ -87,6 +101,16 @@
         if (! empty($override['hidden'])) {
             unset($types[$overriddenType]);
         }
+    }
+
+    // Only the buttons and files this user may see (InitiativePolicy): a department user gets the reports and,
+    // of the department responses, the latest file and PDF letters; the visit files and department list are
+    // left out. The download address checks the same rule.
+    $viewer = auth()->user();
+    $types = array_filter($types, fn ($config, $type) => $viewer?->can('seeFiles', [$initiative, $type]) ?? false, ARRAY_FILTER_USE_BOTH);
+
+    if ($viewer?->isDepartmentUser()) {
+        $files = $files->map(fn ($list) => $list->filter(fn ($file) => $viewer->can('downloadFile', [$initiative, $file]))->values());
     }
 
     // The response file whose replies the page uses now. A new CSV or Excel file replaces it.
@@ -125,6 +149,9 @@
                 <span class="ifile-count" aria-hidden="true">{{ number_format($count) }}</span>
             </button>
         @endforeach
+
+        {{-- More buttons a page adds after these, such as Submit response (x-response-form). --}}
+        {{ $slot }}
     </div>
 </div>
 
@@ -172,7 +199,7 @@
             @endif
             @if ($type === $listType && $currentList)
                 data-confirm="Replace &quot;{{ $currentList->original_name }}&quot; with the new file? The current list will be permanently deleted."
-            @elseif ($type === $responseType && $currentResponse)
+            @elseif ($type === $responseType && $currentResponse && $appendingResponses === null)
                 data-confirm="A CSV or Excel file replaces &quot;{{ $currentResponse->original_name }}&quot;, and its replies will be permanently deleted. A PDF is only added. Continue?"
             @endif
         >

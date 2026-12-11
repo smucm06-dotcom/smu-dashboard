@@ -57,9 +57,9 @@
 
         <section class="um-card">
             <h3>Role and access</h3>
-            <p>An administrator can open and manage everything. A department user belongs to one or more departments and can open only the initiatives chosen for them.</p>
+            <p>An administrator can open and manage everything. SMU users and department users belong to one or more departments and open only the initiatives chosen for them.</p>
 
-            {{-- Sent as "access" (admin or departments), "departments[]" (department role names) and "permissions[]". --}}
+            {{-- Sent as "access" (admin, smu or department), "departments[]" (department role names) and "permissions[]". --}}
             <fieldset class="um-roles-choice" @if ($isSelf) disabled @endif>
                 <legend class="um-legend">Role</legend>
                 <label class="um-radio">
@@ -67,8 +67,12 @@
                     <span><strong>Administrator</strong><small>Opens and manages everything, including users.</small></span>
                 </label>
                 <label class="um-radio">
-                    <input type="radio" name="access" value="{{ \App\Http\Requests\UserRequest::DEPARTMENTS }}" @checked($selectedAccess === \App\Http\Requests\UserRequest::DEPARTMENTS)>
-                    <span><strong>Department user</strong><small>Opens only the initiatives chosen below, in one or more departments.</small></span>
+                    <input type="radio" name="access" value="{{ \App\Http\Requests\UserRequest::SMU }}" @checked($selectedAccess === \App\Http\Requests\UserRequest::SMU)>
+                    <span><strong>SMU user</strong><small>SMU staff. Opens the initiatives chosen below, uploads reports, and downloads the files.</small></span>
+                </label>
+                <label class="um-radio">
+                    <input type="radio" name="access" value="{{ \App\Http\Requests\UserRequest::DEPARTMENT }}" @checked($selectedAccess === \App\Http\Requests\UserRequest::DEPARTMENT)>
+                    <span><strong>Department user</strong><small>The department's staff. Opens the initiatives chosen below, submits responses, and downloads the reports and the latest response file.</small></span>
                 </label>
             </fieldset>
             @if ($isSelf)
@@ -96,7 +100,7 @@
                         </div>
                         <fieldset class="um-group um-dept-list" id="umDeptList" @if ($isSelf) disabled @endif>
                             <legend>Departments</legend>
-                            @foreach ($roles->reject->isAdmin() as $role)
+                            @foreach ($roles->filter->isDepartment() as $role)
                                 @php $initiativeCount = $role->department->initiatives->count(); @endphp
                                 <label class="um-option" data-search="{{ \Illuminate\Support\Str::lower($role->label().' '.$role->department->code) }}">
                                     <input type="checkbox" name="departments[]" value="{{ $role->name }}" data-label="{{ $role->label() }}" @checked(in_array($role->name, $selectedDepartments, true))>
@@ -126,7 +130,7 @@
 
                         {{-- Only the ticked departments' groups are enabled, so only their choices are sent. --}}
                         <div class="um-groups">
-                            @foreach ($roles->reject->isAdmin() as $role)
+                            @foreach ($roles->filter->isDepartment() as $role)
                                 <fieldset class="um-group" data-role="{{ $role->name }}" hidden disabled>
                                     <legend>Initiatives of {{ $role->label() }}</legend>
                                     <div class="um-group-head">

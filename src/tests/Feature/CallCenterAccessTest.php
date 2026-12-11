@@ -54,7 +54,7 @@ class CallCenterAccessTest extends TestCase
 
     private function campaignUser(): User
     {
-        $user = User::factory()->create()->assignRole('ind');
+        $user = User::factory()->create()->assignRole(['smu-user', 'ind']);
         $user->givePermissionTo($this->campaign->permission);
 
         return $user;
@@ -77,7 +77,7 @@ class CallCenterAccessTest extends TestCase
             'email' => 'sara@example.test',
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
-            'access' => 'departments',
+            'access' => 'smu',
             'departments' => ['ind'],
             'permissions' => [$this->campaign->permission->id],
         ])->assertRedirect(route('users.index'));
@@ -104,7 +104,7 @@ class CallCenterAccessTest extends TestCase
 
     public function test_a_user_with_both_kinds_keeps_the_departments_menu(): void
     {
-        $user = $this->campaignUser()->assignRole('sed');
+        $user = $this->campaignUser()->assignRole(['smu-user', 'sed']);
         $user->givePermissionTo($this->phaseOne->permission);
 
         $this->actingAs($user)->get(route('departments.index'))
@@ -121,7 +121,7 @@ class CallCenterAccessTest extends TestCase
 
     public function test_a_user_with_nothing_is_still_told_so(): void
     {
-        $user = User::factory()->create()->assignRole('ind');
+        $user = User::factory()->create()->assignRole(['smu-user', 'ind']);
 
         $this->actingAs($user)->get(route('departments.index'))->assertRedirect(route('departments.show', $this->industries));
         $this->actingAs($user)->get(route('departments.show', $this->industries))

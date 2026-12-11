@@ -77,6 +77,11 @@ class EducationSeeder extends Seeder
                     'table_name' => 'public_school_reorganization_phase_2',
                 ],
 
+                [
+                    'name' => 'Early Childhood Care and Education',
+                    'table_name' => 'early_childhood_care_education',
+                ],
+
                 // [
                 //     'name' => 'Public Schools Re-Organization Program (PSRP) – Phase III',
                 //     'table_name' => 'public_school_reorganization_phase_3',

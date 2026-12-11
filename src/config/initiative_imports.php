@@ -8,6 +8,8 @@ use App\Imports\Initiatives\LocalGovernment\UcMcListImport;
 use App\Imports\Initiatives\LocalGovernment\UcMcResponseImport;
 use App\Imports\Initiatives\SchoolEducation\AdditionalClassroomResponseImport;
 use App\Imports\Initiatives\SchoolEducation\AdditionalClassroomSchoolListImport;
+use App\Imports\Initiatives\SchoolEducation\EcceResponseImport;
+use App\Imports\Initiatives\SchoolEducation\EcceSchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1ResponseImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1SchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase2ResponseImport;
@@ -39,6 +41,10 @@ return [
     'punjab_schools_meal_program' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => SchoolMealSchoolListImport::class,
         InitiativeFile::TYPE_DEPARTMENT_RESPONSE => SchoolMealResponseImport::class,
+    ],
+    'early_childhood_care_education' => [
+        InitiativeFile::TYPE_DEPARTMENT_LIST => EcceSchoolListImport::class,
+        InitiativeFile::TYPE_DEPARTMENT_RESPONSE => EcceResponseImport::class,
     ],
     'lgcd_uc_mc_office_service_delivery' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => UcMcListImport::class,

@@ -3,6 +3,7 @@
 namespace App\Dashboards\Initiatives\SchoolEducation;
 
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1Districts;
+use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2Response;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2School;
@@ -14,7 +15,7 @@ use Illuminate\Support\Collection;
 class PsrpPhase2Dashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 1;
+    private const DATA_VERSION = 2;
 
     // How much lower than declared a count must be to count as an issue.
     private const FAR_BELOW = 0.25;
@@ -39,6 +40,9 @@ class PsrpPhase2Dashboard
         'ED TECH' => 'Ed-Tech',
     ];
 
+    // Photos of each reply, by the reply's id: [reply id => [photo id, …]]. Filled by data().
+    private array $imagesOf = [];
+
     // Changes whenever any of the sources change.
     public function version(): string
     {
@@ -50,6 +54,11 @@ class PsrpPhase2Dashboard
             $parts[] = (clone $table)->max('updated_at');
         }
 
+        // Photos submitted with replies (Submit response).
+        $images = $this->images()->toBase();
+        $parts[] = (clone $images)->count();
+        $parts[] = (clone $images)->max('id');
+
         return md5(implode('|', $parts));
     }
 
@@ -60,6 +69,8 @@ class PsrpPhase2Dashboard
         // Each school has one visit in the file. If that changes, the latest one is used.
         $visits = PsrpPhase2::query()->toBase()->orderBy('visited_at')->orderBy('id')->get()->keyBy('emis_code');
         $replies = PsrpPhase2Response::query()->toBase()->orderBy('responded_at')->orderBy('id')->get()->groupBy('emis_code');
+        $this->imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
+            ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
 
         $schools = [];
 
@@ -174,7 +185,6 @@ class PsrpPhase2Dashboard
     private function declared(object $listed): array
     {
         return array_filter([
-            'en' => $this->int($listed->students_enrolled),
             'cr' => $this->int($listed->classrooms),
             'wr' => $this->int($listed->washrooms),
             'de' => $this->int($listed->desks_per_classroom),
@@ -205,14 +215,6 @@ class PsrpPhase2Dashboard
             'wall' => $this->int($visit->boundary_wall_available),
             'dg' => $this->int($visit->dangerous_classrooms),
         ];
-
-        if ($visit->students_at_handover !== null) {
-            $fields['eb'] = (int) $visit->students_at_handover;
-        }
-
-        if ($visit->students_enrolled !== null) {
-            $fields['ea'] = (int) $visit->students_enrolled;
-        }
 
         $fields['i'] = $this->issues($fields, $declared ?? []);
 
@@ -262,6 +264,14 @@ class PsrpPhase2Dashboard
             'tx' => $reply->response,
             'o' => $found['outcome'],
             's' => $found['self'],
+            // Its photos, by id (see initiatives.responses.image).
+            'im' => $this->imagesOf[$reply->id] ?? [],
         ];
+    }
+
+    // Photos submitted with PSRP Phase 2 replies.
+    private function images()
+    {
+        return DepartmentResponseImage::query()->where('response_table', (new PsrpPhase2Response)->getTable());
     }
 }

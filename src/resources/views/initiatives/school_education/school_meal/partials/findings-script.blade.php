@@ -7,6 +7,15 @@
   'use strict';
 
   var page = document.getElementById('psrpPage');
+
+  // A reply's photos, submitted with it on the page: small squares that open the photo in a new tab.
+  function replyImages(r) {
+    if (!r.im || !r.im.length) return '';
+    return '<small>Photos</small><span class="resp-imgs">' + r.im.map(function (id, i) {
+      var url = esc(page.dataset.imageUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the reply" loading="lazy"></a>';
+    }).join('') + '</span>';
+  }
   var ALL = [], META = { minKey: 0, maxKey: 0, respMax: '', maxVisits: 0 }, EXTRA = [], loaded = false;
 
   var RT = [
@@ -622,7 +631,7 @@
     if (s.r.length) {
       h += '<div class="p-sec"><h3>Issues SMU reported and the department\'s response</h3>' + s.r.slice().reverse().map(function (r) {
         var f = followUp({ r: r, s: s });
-        return '<div class="rep"><div class="rep-h">SMU letter of ' + dl(r.ld) + (r.tv ? ', after the visit of ' + dl(r.tv) : '') + '<br>' + (r.rd ? 'Response dated ' + dl(r.rd) + (r.ld ? ', ' + pl(days(r.ld, r.rd), 'day', 'days') + ' later' : '') : r.x ? 'Response not dated' : 'No response on file') + '</div>' + reportBody(r) +
+        return '<div class="rep"><div class="rep-h">SMU letter of ' + dl(r.ld) + (r.tv ? ', after the visit of ' + dl(r.tv) : '') + '<br>' + (r.rd ? 'Response dated ' + dl(r.rd) + (r.ld ? ', ' + pl(days(r.ld, r.rd), 'day', 'days') + ' later' : '') : r.x ? 'Response not dated' : 'No response on file') + '</div>' + reportBody(r) + replyImages(r) +
           (f ? '<p class="note"><b>Visited again ' + dl(r.fu) + ':</b> ' + f.res.map(function (q) { return esc(q.it.i) + ' &ndash; ' + (q.seen === null ? 'not checked by the form' : q.seen ? '<span class="bad">seen again (' + esc(TPI[q.it.c].what(f.v)) + ')</span>' : '<span class="ok">not seen again</span>'); }).join('; ') + '.</p>' : '') + '</div>';
       }).join('') + '</div>';
     }

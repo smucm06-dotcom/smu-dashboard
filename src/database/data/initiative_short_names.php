@@ -264,6 +264,7 @@ return [
     // School Education (SED)
     'additional_classrooms' => 'Additional Classrooms',
     'afternoon_school_program' => 'Afternoon School',
+    'early_childhood_care_education' => 'ECCE',
     'maryam_nawaz_academic_leadership_center' => 'Academic Leadership Center',
     'missing_facilities_it_labs_peima' => 'Missing Facilities and IT Labs',
     'nawaz_sharif_centre_excellence_10_divisions' => 'NS Excellence 10 Divisions',

@@ -10,6 +10,7 @@ use App\Models\CallCenterUpload;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Initiatives\SpecializedHealthcare\TertiaryHospitalCall;
+use App\Support\InitiativeCards\HasCardFigures;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Illuminate\Support\HtmlString;
 
 // Tertiary Hospitals Patient Feedback, a call center campaign: its findings, worked out on the server from the
 // call files (TertiaryHospitalsDashboard), laid out as the Honhaar page, with the three uploads and every call below.
-class TertiaryHospitalsFeedbackController extends Controller
+class TertiaryHospitalsFeedbackController extends Controller implements HasCardFigures
 {
     // Filters and the CSV download work as on the other initiative pages.
     use ManagesPsrpVisits;
@@ -174,6 +175,18 @@ class TertiaryHospitalsFeedbackController extends Controller
             $table['columns'],
             'tertiary-hospitals-feedback-calls-'.now()->format('Y-m-d').'.csv'
         );
+    }
+
+    // The card on the Call Center page shows this page's banner figures, counted the same way.
+    public function cardFigures(Initiative $initiative): array
+    {
+        return $this->topbar($initiative)['stats'];
+    }
+
+    // While the patients are still being counted the figures are not final, so they are not kept as they are.
+    public function cardFiguresVersion(): string
+    {
+        return $this->dashboard->version().'-'.($this->dashboard->data()['meta']['pending'] ? 'counting' : 'done');
     }
 
     // Five cards, numbered by the page's styles, from the call files and the uploaded reports. They show all of
