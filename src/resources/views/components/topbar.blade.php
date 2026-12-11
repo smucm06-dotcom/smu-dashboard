@@ -39,10 +39,14 @@
         <div class="topbar-stats-grid" style="--topbar-stat-count: {{ count($stats) }}" aria-label="Page statistics">
 
             @foreach ($stats as $stat)
-                <div class="topbar-stat-card">
+                {{-- A card can carry a small tag after its label (ECCE's "Visited twice": Impact). --}}
+                <div @class(['topbar-stat-card', 'topbar-stat-card--tagged' => isset($stat['tag'])])>
 
                     <span class="topbar-stat-label">
                         {{ $stat['label'] }}
+                        @isset($stat['tag'])
+                            <span class="topbar-stat-tag">{{ $stat['tag'] }}</span>
+                        @endisset
                     </span>
 
                     {{-- A page can send the figure already written ("87.1%"); otherwise it is a whole number. --}}

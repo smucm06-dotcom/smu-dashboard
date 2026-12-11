@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Cache;
 // The figures on the cards that open an initiative's page, worked out by that page itself, so a card
 // always shows what the page's banner shows before any filter is chosen. They are kept until the page's
 // data or its uploaded files change.
-// - On a department's page: the four banner cards every initiative has (total, visited, reports,
-//   responses), with the page's own labels.
+// - On a department's page: the four banner cards every initiative has (total, visited, reports or issues
+//   found, responses), with the page's own labels.
 // - On the Call Center page: a campaign's first four banner cards, which differ from campaign to campaign.
 class InitiativeCardFigures
 {
@@ -19,6 +19,8 @@ class InitiativeCardFigures
         'c-total' => ['icon' => null, 'tone' => 'blue'],
         'c-visited' => ['icon' => 'map-pin-check', 'tone' => 'green'],
         'c-reports' => ['icon' => 'send', 'tone' => 'amber'],
+        // In place of reports sent, on a page whose banner counts the schools with issues instead (ECCE).
+        'c-issues' => ['icon' => 'triangle-alert', 'tone' => 'amber'],
         'c-replied' => ['icon' => 'message-square-reply', 'tone' => 'red'],
     ];
 
@@ -30,6 +32,7 @@ class InitiativeCardFigures
         'additional_classrooms' => 'school',
         'punjab_schools_meal_program' => 'school',
         'special_education_institutes' => 'school',
+        'early_childhood_care_education' => 'school',
         'punjab_saaf_pani_authority' => 'droplets',
         'lgcd_uc_mc_office_service_delivery' => 'landmark',
         'lgcd_punjab_development_program' => 'building-2',

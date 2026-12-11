@@ -81,7 +81,7 @@ abstract class ReportResponseForm extends ResponseForm
 
         $reports = [];
 
-        foreach ($this->groups($candidates, $reportColumns) as $rows) {
+        foreach ($this->groups($candidates, $import->reportGroupColumnNames()) as $rows) {
             $first = $rows[0];
 
             if ($first->emis_code !== null ? (string) $first->emis_code !== $school['e'] : $simple($first->{$nameColumn}) !== $name || $name === '') {
@@ -121,8 +121,30 @@ abstract class ReportResponseForm extends ResponseForm
 
         return $import->keyOfReport([
             'district' => $import->savedDistrict($school['d']),
-            $import->nameColumnName() => $school['n'],
+            $import->nameColumnName() => $this->reportName($school),
         ], $date);
+    }
+
+    // What a new report on this school writes in the report's name column: the school's name (Special Education's
+    // institute), or its EMIS code for a file that names schools by code (ECCE).
+    protected function reportName(array $school): string
+    {
+        return $school['n'];
+    }
+
+    // What the form calls the place a report is on (Special Education: an institute; ECCE: a school).
+    public function placeWord(): string
+    {
+        return 'institute';
+    }
+
+    // The search box's label: the response file's name heading, or the page's own words where the file names
+    // each place by its EMIS code (ECCE).
+    public function searchLabel(): string
+    {
+        $import = $this->reportImport();
+
+        return $import->nameColumnName() === 'emis_code' ? ucfirst($this->placeWord()).' name or EMIS' : $this->headingOf($import->nameColumnName()).' or EMIS';
     }
 
     public function imagesOfReport(string $key): int
@@ -161,7 +183,7 @@ abstract class ReportResponseForm extends ResponseForm
         $report = $saved['values'] ?? [
             'source_sr' => null,
             'district' => $school['d'],
-            $import->nameColumnName() => $school['n'],
+            $import->nameColumnName() => $this->reportName($school),
         ];
         $date = $saved['date'] ?? $values[$this->reportDateColumn()];
         $items = [];
@@ -248,7 +270,7 @@ abstract class ReportResponseForm extends ResponseForm
         $import = $this->reportImport();
         $model = $import->replyModel();
 
-        foreach ($this->groups($model::query()->toBase()->where('initiative_file_id', $fileId)->orderBy('id')->get(), $import->reportColumnNames()) as $rows) {
+        foreach ($this->groups($model::query()->toBase()->where('initiative_file_id', $fileId)->orderBy('id')->get(), $import->reportGroupColumnNames()) as $rows) {
             $values = [];
             foreach ($import->reportColumnNames() as $column) {
                 $values[$column] = $rows[0]->{$column};

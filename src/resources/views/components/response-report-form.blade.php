@@ -17,7 +17,8 @@
         $replyDate = $form->replyDateColumn();
         [$issueColumn, $responseColumn] = $form->itemColumns();
         $import = $form->reportImport();
-        $nameHeading = $form->headingOf($import->nameColumnName());
+        // "institute" (Special Education) or "school" (ECCE).
+        $place = $form->placeWord();
     @endphp
 
     <button type="button" class="ifile-btn" data-file-dialog="responseFormDialog">
@@ -29,7 +30,7 @@
         <div class="ifile-dialog-header">
             <div>
                 <h4 id="responseFormTitle">Submit department response</h4>
-                <p>The reply as it is written on the response sheet: the institute once, then each issue with the department's response. Every response and at least one photo are needed.</p>
+                <p>The reply as it is written on the response sheet: the {{ $place }}{{ $import->repeatsReportColumns() ? '' : ' once' }}, then each issue with the department's response. Every response and at least one photo are needed.</p>
             </div>
             <button type="button" class="ifile-dialog-close" data-file-dialog-close aria-label="Close">
                 <i data-lucide="x" aria-hidden="true"></i>
@@ -49,6 +50,7 @@
             data-issue-heading="{{ $form->headingOf($issueColumn) }}"
             data-response-heading="{{ $form->headingOf($responseColumn) }}"
             data-report-date="{{ $reportDate }}"
+            data-place="{{ $place }}"
         >
             @csrf
 
@@ -56,14 +58,14 @@
 
             {{-- The institute: found by its name or EMIS code, which fills in its district. --}}
             <div class="rform-field">
-                <label class="ifile-label" for="rformSchool">{{ $nameHeading }} or EMIS</label>
+                <label class="ifile-label" for="rformSchool">{{ $form->searchLabel() }}</label>
                 <div class="rform-search">
                     <input
                         id="rformSchool"
                         class="rform-input"
                         type="search"
                         autocomplete="off"
-                        placeholder="Type an institute name or EMIS code"
+                        placeholder="Type {{ $place === 'institute' ? 'an' : 'a' }} {{ $place }} name or EMIS code"
                         role="combobox"
                         aria-autocomplete="list"
                         aria-expanded="false"
@@ -73,7 +75,7 @@
                     <div class="rform-results" id="rformResults" role="listbox" hidden data-school-results></div>
                 </div>
                 <input type="hidden" name="emis_code" value="" data-school-emis>
-                <p class="rform-hint" data-school-hint>Choose the institute from the list that appears as you type.</p>
+                <p class="rform-hint" data-school-hint>Choose the {{ $place }} from the list that appears as you type.</p>
 
                 <dl class="rform-school" data-school-card hidden>
                     <div><dt>{{ $form->headingOf('district') }}</dt><dd data-school-value="district"></dd></div>
@@ -115,7 +117,7 @@
                     <span></span>
                 </div>
                 <ol class="rrep-items" data-items>
-                    <li class="rrep-empty">Choose the institute and the report first.</li>
+                    <li class="rrep-empty">Choose the {{ $place }} and the report first.</li>
                 </ol>
                 <button type="button" class="ifile-btn rrep-add" data-add-item hidden>
                     <i data-lucide="plus" aria-hidden="true"></i>
@@ -141,7 +143,7 @@
 
             <ul class="ifile-notes">
                 <li>A report already in the sheet keeps its issues as they are; the department writes or corrects the response to each, and can add issues of its own below. New photos are added to the report's photos.</li>
-                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, laid out like the sheet: {{ $nameHeading }} once, merged down the report's rows, and one issue per row, with links to the photos in Image 1, Image 2, … columns.</li>
+                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, laid out like the sheet: {{ $import->repeatsReportColumns() ? 'the '.$form->headingOf('source_sr').', '.$form->headingOf('district').' and '.$form->headingOf($import->nameColumnName()).' on every row' : $form->headingOf($import->nameColumnName()).' once, merged down the report\'s rows' }}, and one issue per row, with links to the photos in Image 1, Image 2, … columns.</li>
             </ul>
 
             <div class="ifile-actions">
@@ -235,6 +237,8 @@
                     return;
                 }
 
+                // "institute" or "school", as the page calls the place a report is on.
+                const place = form.dataset.place || 'institute';
                 const search = form.querySelector('[data-school-search]');
                 const results = form.querySelector('[data-school-results]');
                 const emis = form.querySelector('[data-school-emis]');
@@ -315,7 +319,7 @@
                     results.replaceChildren();
 
                     if (found.length === 0) {
-                        results.append(el('p', '', 'No institute found. Try part of the name or the EMIS code.'));
+                        results.append(el('p', '', 'No ' + place + ' found. Try part of the name or the EMIS code.'));
                     }
 
                     found.forEach(function (school, index) {
@@ -378,7 +382,7 @@
                 /* Which report */
 
                 function loadReports(code) {
-                    reportOptions.replaceChildren(el('p', 'rform-hint', 'Looking for this institute\'s reports in the sheet…'));
+                    reportOptions.replaceChildren(el('p', 'rform-hint', 'Looking for this ' + place + '\'s reports in the sheet…'));
                     reportsBox.hidden = false;
 
                     fetch(form.dataset.reportsUrl + '?e=' + encodeURIComponent(code), { headers: { Accept: 'application/json' } })
@@ -389,7 +393,7 @@
                             drawReports();
                         })
                         .catch(function () {
-                            reportOptions.replaceChildren(el('p', 'rform-err', 'The institute\'s reports could not be loaded. Choose the institute again.'));
+                            reportOptions.replaceChildren(el('p', 'rform-err', 'The ' + place + '\'s reports could not be loaded. Choose the ' + place + ' again.'));
                         });
                 }
 
@@ -483,7 +487,7 @@
                     itemsList.replaceChildren();
 
                     if (report === null) {
-                        itemsList.append(el('li', 'rrep-empty', 'Choose the institute and the report first.'));
+                        itemsList.append(el('li', 'rrep-empty', 'Choose the ' + place + ' and the report first.'));
                         return;
                     }
 
@@ -673,7 +677,7 @@
                     clearErrors();
 
                     const missing = {};
-                    if (emis.value === '') missing.emis_code = ['Choose the institute: search for it by its name or EMIS code.'];
+                    if (emis.value === '') missing.emis_code = ['Choose the ' + place + ': search for it by its name or EMIS code.'];
                     else if (report === null) missing.report = ['Choose which SMU report this reply is for.'];
                     items.forEach(function (item, index) {
                         if (! item.locked && item.issue.trim() === '') missing['items.' + index + '.issue'] = ['Write issue ' + (index + 1) + '.'];

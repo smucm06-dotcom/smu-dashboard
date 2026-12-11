@@ -491,6 +491,26 @@
             overflow-wrap: anywhere;
         }
 
+        /* A small tag after a card's label, on pages that send one (ECCE's Impact card). */
+        .topbar-stat-card--tagged {
+            background: rgba(255, 255, 255, .16);
+            border-color: #a9ecc8;
+        }
+
+        .topbar-stat-tag {
+            display: inline-block;
+            vertical-align: 1px;
+            padding: 0 6px;
+            border-radius: 99px;
+            background: #a9ecc8;
+            color: #063d28;
+            font-size: .9em;
+            font-weight: 800;
+            letter-spacing: .06em;
+            line-height: 1.5;
+            text-transform: uppercase;
+        }
+
         /* A line under a figure, on pages that send one. */
         .topbar-stat-info {
             display: block;
