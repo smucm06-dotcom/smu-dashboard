@@ -7,6 +7,15 @@
   'use strict';
 
   var page = document.getElementById('psrpPage');
+
+  // A reply's photos, submitted with it on the page: small squares that open the photo in a new tab.
+  function replyImages(r) {
+    if (!r.im || !r.im.length) return '';
+    return '<small>Photos</small><span class="resp-imgs">' + r.im.map(function (id, i) {
+      var url = esc(page.dataset.imageUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the reply" loading="lazy"></a>';
+    }).join('') + '</span>';
+  }
   var ALL = [], META = { minKey: 0, maxKey: 0, respMax: '' }, EXTRA = [], loaded = false;
 
   var RT = [
@@ -460,7 +469,7 @@
     }
     if (s.r.length) {
       h += '<div class="p-sec"><h3>Issues reported and the department\'s response</h3>' + s.r.slice().reverse().map(function (r) {
-        return '<div class="rep"><div class="rep-h">SMU visit of ' + dl(r.vd) + (r.vm ? ' (' + dl(r.vm) + ' in the monitoring data)' : '') + '<br>' + (r.rd ? 'Response dated ' + dl(r.rd) + (r.vd ? ', ' + pl(days(r.vd, r.rd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + r.it.map(itemHtml).join('') + '</div>';
+        return '<div class="rep"><div class="rep-h">SMU visit of ' + dl(r.vd) + (r.vm ? ' (' + dl(r.vm) + ' in the monitoring data)' : '') + '<br>' + (r.rd ? 'Response dated ' + dl(r.rd) + (r.vd ? ', ' + pl(days(r.vd, r.rd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + r.it.map(itemHtml).join('') + replyImages(r) + '</div>';
       }).join('') + '</div>';
     }
     if (v) {

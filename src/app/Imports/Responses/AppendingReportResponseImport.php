@@ -34,6 +34,39 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
         return [];
     }
 
+    // For a report submitted on the page (ReportResponseForm): the report's columns, its items' columns, the
+    // column naming it, the items' reply date column, a district as saved, and the key a report is matched by.
+    public function reportColumnNames(): array
+    {
+        return $this->reportColumns();
+    }
+
+    public function itemColumnNames(): array
+    {
+        return $this->itemColumns();
+    }
+
+    public function nameColumnName(): string
+    {
+        return $this->nameColumn();
+    }
+
+    public function replyDateColumnName(): string
+    {
+        return $this->replyDateColumn();
+    }
+
+    public function savedDistrict(string $text): string
+    {
+        return $this->district($text);
+    }
+
+    // $values: the report's columns as saved (district tidied).
+    public function keyOfReport(array $values, ?string $date): string
+    {
+        return $this->reportKey($values, $date);
+    }
+
     public function matchedBy(): string
     {
         $columns = $this->columns();

@@ -6,6 +6,15 @@
   'use strict';
 
   var page = document.getElementById('psrpPage');
+
+  // A reply's photos, submitted with it on the page: small squares that open the photo in a new tab.
+  function replyImages(r) {
+    if (!r.im || !r.im.length) return '';
+    return '<small>Photos</small><span class="resp-imgs">' + r.im.map(function (id, i) {
+      var url = esc(page.dataset.imageUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the reply" loading="lazy"></a>';
+    }).join('') + '</span>';
+  }
   var ALL = [], META = { minKey: 0, maxKey: 0, replyMax: '' }, RTEXT = [], EXTRA = [], CATS = [], CAT = {}, loaded = false;
 
   var RT = [
@@ -530,7 +539,7 @@
             var t = RTI[it.t];
             return '<div class="ritem"><div class="ri-h"><span class="ri-is">' + (it.i ? '<small class="rlab">Issue</small>' + esc(it.i) : '<span class="na">Further response</span>') + '</span><span class="badge ' + t.badge + '">' + esc(t.label) + '</span></div>' +
               (it.x.length ? '<small class="rlab">Department\'s response</small>' : '') + it.x.map(function (i) { return '<p class="rtx" title="Click to read the full response">' + esc(RTEXT[i]) + '</p>'; }).join('') + '</div>';
-          }).join('') + '</div>';
+          }).join('') + replyImages(r) + '</div>';
       }).join('') + '</div>';
     }
     if (s.L) {

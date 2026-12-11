@@ -2,6 +2,7 @@
 
 namespace App\Dashboards\Initiatives\SchoolEducation;
 
+use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\SchoolMealResponse;
 use App\Models\Initiatives\SchoolEducation\SchoolMealSchool;
 use App\Models\Initiatives\SchoolEducation\SchoolMealVisit;
@@ -12,7 +13,7 @@ use Illuminate\Support\Carbon;
 class SchoolMealDashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 4;
+    private const DATA_VERSION = 5;
 
     // The visit form's "main issues", one Yes/No column each, under the design's codes. The form's
     // two wordings of the large-stock choice ("too much stock received" and "a large portion of the
@@ -42,6 +43,11 @@ class SchoolMealDashboard
             $parts[] = (clone $table)->count();
             $parts[] = (clone $table)->max('updated_at');
         }
+
+        // Photos submitted with replies (Submit response).
+        $images = $this->images()->toBase();
+        $parts[] = (clone $images)->count();
+        $parts[] = (clone $images)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -239,6 +245,12 @@ class SchoolMealDashboard
         };
     }
 
+    // Photos submitted with School Meal replies.
+    private function images()
+    {
+        return DepartmentResponseImage::query()->where('response_table', (new SchoolMealResponse)->getTable());
+    }
+
     // The Google Drive files of a visit's photos, by their id.
     private function photos(?string $links): array
     {
@@ -253,6 +265,8 @@ class SchoolMealDashboard
     {
         $rows = SchoolMealResponse::query()->toBase()->orderBy('id')->get();
         $blocks = [];
+        $imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
+            ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
 
         foreach ($rows as $row) {
             // Rows saved before the sheet's merged observations were recorded have none.
@@ -282,6 +296,8 @@ class SchoolMealDashboard
                 'obs' => $row->smu_observation,
                 'x' => SchoolMealReplyClassifier::response($row->response),
                 'it' => SchoolMealReplyClassifier::items($row->smu_observation, $responses === [] ? null : implode(' ', $responses)),
+                // Photos submitted with this school's reply, by id (see initiatives.responses.image).
+                'im' => $imagesOf[$row->id] ?? [],
             ];
 
             $others = array_values(array_filter(

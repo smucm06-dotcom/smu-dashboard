@@ -3,6 +3,7 @@
 namespace App\Dashboards\Initiatives\SchoolEducation;
 
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1Districts;
+use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomResponse;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomSchool;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomVisit;
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
 class AdditionalClassroomsDashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 2;
+    private const DATA_VERSION = 3;
 
     // Changes whenever any of the sources change.
     public function version(): string
@@ -25,6 +26,11 @@ class AdditionalClassroomsDashboard
             $parts[] = (clone $table)->count();
             $parts[] = (clone $table)->max('updated_at');
         }
+
+        // Photos submitted with replies (Submit response).
+        $images = $this->images()->toBase();
+        $parts[] = (clone $images)->count();
+        $parts[] = (clone $images)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -225,6 +231,8 @@ class AdditionalClassroomsDashboard
         }
 
         $reports = [];
+        $imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
+            ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
 
         foreach ($groups as $rows) {
             $first = $rows[0];
@@ -241,10 +249,18 @@ class AdditionalClassroomsDashboard
                     fn ($row) => ['remark' => $row->sent_remarks, 'response' => $row->response],
                     $rows
                 )),
+                // Photos submitted with the report's reply, by id (see initiatives.responses.image).
+                'im' => array_merge([], ...array_map(fn ($row) => $imagesOf[$row->id] ?? [], $rows)),
             ];
         }
 
         return $reports;
+    }
+
+    // Photos submitted with Additional Classrooms replies.
+    private function images()
+    {
+        return DepartmentResponseImage::query()->where('response_table', (new AdditionalClassroomResponse)->getTable());
     }
 
     private function answered(array $report): bool

@@ -4,6 +4,7 @@ namespace App\Imports\Responses;
 
 use App\Imports\SpreadsheetReader;
 use App\Models\InitiativeFile;
+use App\Support\Responses\Forms\ResponseForm;
 use DateInterval;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,9 @@ abstract class AppendingResponseImport
     // Dates after today whose day and month were read the wrong way round, put right: [row, column, from, to].
     // Listed in the upload's result box.
     protected array $swappedDates = [];
+
+    // See layout().
+    private ?array $layout = null;
 
     // The swap made by the last date() call, for the row that asked for it.
     private ?array $lastSwap = null;
@@ -103,10 +107,41 @@ abstract class AppendingResponseImport
         return null;
     }
 
+    // For the reply form on the page (ResponseForm), which saves replies the same way as this file.
+    public function columnDefinitions(): array
+    {
+        return $this->columns();
+    }
+
+    public function keyDateColumn(): string
+    {
+        return $this->dateColumn();
+    }
+
+    public function replyModel(): string
+    {
+        return $this->model();
+    }
+
+    // "Image 1", "Image 2", … are the photo links in the file downloaded from the page (ResponseForm), not the
+    // department's own columns. Where the page takes replies, they are skipped, so that file can be uploaded.
+    protected function isImageHeading(string $heading): bool
+    {
+        return preg_match('/^image \d+$/', $this->normalize($heading)) === 1 && ResponseForm::acceptsImport(static::class);
+    }
+
     // The headings, as the department writes them, for the upload window and messages.
     public function headings(): array
     {
         return array_values(array_map(fn ($column) => $column['heading'], $this->columns()));
+    }
+
+    // Where the last file checked keeps its replies, as this import reads it: the sheet (null when the file has
+    // only one), the heading row, and [table column => sheet column number, 1 for A]. Used to write a reply
+    // submitted on the page into the file (Forms\ResponseFileWriter).
+    public function layout(): ?array
+    {
+        return $this->layout;
     }
 
     // Reads and checks the whole file. Returns ['rows' => [...], 'sheet' => ...] when every heading and row
@@ -114,6 +149,7 @@ abstract class AppendingResponseImport
     public function check(string $path, string $extension): array
     {
         $this->swappedDates = [];
+        $this->layout = null;
 
         try {
             $sheet = $this->reader->readSheet(
@@ -154,6 +190,11 @@ abstract class AppendingResponseImport
         $dataRows = array_filter($sheet['rows'], fn ($number) => $number > $headingRow, ARRAY_FILTER_USE_KEY);
         $dataRows = $this->prepareRows($dataRows, $columnOfIndex, $path, $extension, $sheet['sheet']);
         $columnOfIndex = $this->adjustColumns($columnOfIndex, $dataRows);
+        $this->layout = [
+            'sheet' => $sheet['sheet'],
+            'headingRow' => $headingRow,
+            'columns' => array_map(fn ($index) => $index + 1, array_flip($columnOfIndex)),
+        ];
 
         return $this->checkRows($dataRows, $columnOfIndex, $sheet['rows'][$headingRow])
             + ['sheet' => $sheet['sheet'], 'swappedDates' => $this->swappedDates];
@@ -291,6 +332,10 @@ abstract class AppendingResponseImport
 
             $column = $columnOfHeading[$this->normalize($text)] ?? null;
             $cell = 'Column '.$this->columnLetter($index);
+
+            if ($column === null && $this->isImageHeading($text)) {
+                continue;
+            }
 
             if ($column === null) {
                 $problems[] = $this->problem($row, $cell, $text, 'This heading is not in the '.$this->fileName()

@@ -139,6 +139,9 @@
                 <span class="ifile-count" aria-hidden="true">{{ number_format($count) }}</span>
             </button>
         @endforeach
+
+        {{-- More buttons a page adds after these, such as Submit response (x-response-form). --}}
+        {{ $slot }}
     </div>
 </div>
 
