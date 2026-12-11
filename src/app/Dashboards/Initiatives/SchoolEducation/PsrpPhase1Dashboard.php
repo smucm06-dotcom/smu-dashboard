@@ -3,6 +3,7 @@
 namespace App\Dashboards\Initiatives\SchoolEducation;
 
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1Districts;
+use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1Response;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1School;
@@ -13,9 +14,12 @@ use Illuminate\Support\Collection;
 class PsrpPhase1Dashboard
 {
     // Change this when the shape of the data changes, so browsers don't keep the old copy.
-    private const DATA_VERSION = 3;
+    private const DATA_VERSION = 4;
 
     public const NO_DISTRICT = 'Not recorded';
+
+    // Photos of each reply, by the reply's id: [reply id => [photo id, …]]. Filled by data().
+    private array $imagesOf = [];
 
     // Changes whenever any of the three sources change.
     public function version(): string
@@ -28,6 +32,11 @@ class PsrpPhase1Dashboard
             $parts[] = (clone $table)->max('updated_at');
         }
 
+        // Photos submitted with replies (Submit response).
+        $images = $this->images()->toBase();
+        $parts[] = (clone $images)->count();
+        $parts[] = (clone $images)->max('id');
+
         return md5(implode('|', $parts));
     }
 
@@ -37,6 +46,8 @@ class PsrpPhase1Dashboard
         $visits = PsrpPhase1::query()->toBase()->orderBy('visited_at')->orderBy('id')->get()->groupBy('emis_code');
         // A blank reply is saved but says nothing, so the findings leave it out, as before.
         $replies = PsrpPhase1Response::query()->toBase()->whereRaw("TRIM(response) <> ''")->orderBy('id')->get()->groupBy('emis_code');
+        $this->imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
+            ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
 
         $schools = [];
 
@@ -190,6 +201,14 @@ class PsrpPhase1Dashboard
             'dt' => $main['row']->responded_at === null ? '' : Carbon::parse($main['row']->responded_at)->format('j M Y'),
             'pen' => $main['penalties'],
             'sed' => $main['sed'],
+            // Its photos, by id (see initiatives.responses.image).
+            'im' => $this->imagesOf[$main['row']->id] ?? [],
         ];
+    }
+
+    // Photos submitted with PSRP Phase 1 replies.
+    private function images()
+    {
+        return DepartmentResponseImage::query()->where('response_table', (new PsrpPhase1Response)->getTable());
     }
 }

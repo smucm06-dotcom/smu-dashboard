@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\DepartmentReportResponseController;
+use App\Http\Controllers\DepartmentResponseController;
 use App\Http\Controllers\InitiativeController;
 use App\Http\Controllers\InitiativeFileController;
 use App\Http\Controllers\Initiatives\SchoolEducation\AdditionalClassroomsController;
@@ -137,6 +139,28 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             Route::post('/punjab-development-program/map-download', [PunjabDevelopmentProgramController::class, 'mapDownload'])
                 ->name('initiatives.punjab-development-program.map-download');
+
+            // Department replies submitted on the page and their photos (only initiatives in
+            // config/response_forms.php).
+            Route::get('/responses/schools', [DepartmentResponseController::class, 'schools'])
+                ->name('initiatives.responses.schools');
+
+            Route::get('/responses/images/{image}', [DepartmentResponseController::class, 'image'])
+                ->name('initiatives.responses.image');
+
+            Route::post('/responses', [DepartmentResponseController::class, 'store'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.responses.store');
+
+            // A reply to a whole report over several rows (Special Education): the institute's saved reports, and
+            // the reply.
+            Route::get('/responses/reports', [DepartmentReportResponseController::class, 'reports'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.responses.reports');
+
+            Route::post('/responses/report', [DepartmentReportResponseController::class, 'store'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.responses.report.store');
 
             // Anyone who can open the initiative may upload a report PDF. The controller lets only admins
             // upload the other files (InitiativeFileController::store).

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Initiative;
 use App\Models\User;
+use App\Support\Responses\Forms\ResponseForm;
 
 // Admins pass every check before reaching these methods (see AppServiceProvider).
 class InitiativePolicy
@@ -24,5 +25,12 @@ class InitiativePolicy
     public function uploadReport(User $user, Initiative $initiative): bool
     {
         return $user->canOpenInitiative($initiative);
+    }
+
+    // Submitting a department reply on the page (Submit response), where the initiative takes them
+    // (config/response_forms.php): anyone who can open the initiative.
+    public function submitResponse(User $user, Initiative $initiative): bool
+    {
+        return $user->canOpenInitiative($initiative) && ResponseForm::for($initiative) !== null;
     }
 }
