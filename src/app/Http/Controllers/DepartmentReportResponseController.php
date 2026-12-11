@@ -74,8 +74,8 @@ class DepartmentReportResponseController extends Controller
 
         $validator = Validator::make($request->all(), $rules, [
             'required' => ':attribute is required.',
-            'emis_code.required' => 'Choose the institute: search for it by its name or EMIS code.',
-            'emis_code.regex' => 'Choose the institute from the search results.',
+            'emis_code.required' => 'Choose the '.$form->placeWord().': search for it by its name or EMIS code.',
+            'emis_code.regex' => 'Choose the '.$form->placeWord().' from the search results.',
             'report.required' => 'Choose which SMU report this reply is for.',
             $reportDate.'.required_if' => $form->headingOf($reportDate).' is required for a new report.',
             'date_format' => ':attribute must be a date.',
@@ -109,7 +109,7 @@ class DepartmentReportResponseController extends Controller
             $school = $form->findSchool((string) $request->input('emis_code'));
 
             if ($school === null) {
-                $errors->add('emis_code', 'No institute with this EMIS code is on this page\'s list. Choose it from the search results.');
+                $errors->add('emis_code', 'No '.$form->placeWord().' with this EMIS code is on this page\'s list. Choose it from the search results.');
 
                 return;
             }
@@ -133,7 +133,7 @@ class DepartmentReportResponseController extends Controller
                 $key = $form->newReportKey($school, (string) $request->input($reportDate));
 
                 if (in_array($key, array_column($reports, 'key'), true)) {
-                    $errors->add($reportDate, 'A report of this date on this institute is already in the sheet. Choose it above to answer it.');
+                    $errors->add($reportDate, 'A report of this date on this '.$form->placeWord().' is already in the sheet. Choose it above to answer it.');
                 }
             }
 

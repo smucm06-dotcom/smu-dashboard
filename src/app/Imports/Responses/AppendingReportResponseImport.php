@@ -34,6 +34,72 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
         return [];
     }
 
+    // The saved columns that tell one report's rows from the next report's, as rows are read back in order.
+    // A file that writes its report details on every row (ECCE) adds the report date, so two reports on the
+    // same school one after the other stay apart.
+    protected function groupColumns(): array
+    {
+        return $this->reportColumns();
+    }
+
+    // Whether the district is part of what tells reports apart. A file that names each school by its EMIS code
+    // (ECCE) matches a report on the code and report date alone, so a district written differently later on is
+    // still the same report.
+    protected function keyHasDistrict(): bool
+    {
+        return true;
+    }
+
+    public function reportGroupColumnNames(): array
+    {
+        return $this->groupColumns();
+    }
+
+    // Whether the department writes the report's own details (Sr, district, name) again on every row of the
+    // report rather than once (Special Education, in cells merged down the rows). A report submitted on the page
+    // is written the same way (ReportResponseFileWriter). Such a file's import also reads a row with the same
+    // details as the row above as the same report (see prepareRows()).
+    public function repeatsReportColumns(): bool
+    {
+        return false;
+    }
+
+    // In a file that writes the report's details on every row, a row whose details and report date are the same as
+    // the row above's goes on with that report: its details are read as if written once, on the report's first row.
+    protected function prepareRows(array $rows, array $headingColumns, string $path, string $extension, ?string $sheet): array
+    {
+        if (! $this->repeatsReportColumns()) {
+            return $rows;
+        }
+
+        $indexOf = array_flip($headingColumns);
+        $compared = [...$this->reportColumns(), $this->dateColumn()];
+        $above = null;
+
+        foreach ($rows as $number => $cells) {
+            if (array_filter($cells, fn ($value) => ! $this->isBlank($value)) === []) {
+                continue;
+            }
+
+            $details = implode("\x1F", array_map(
+                fn ($column) => isset($indexOf[$column]) ? mb_strtolower(trim($this->displayValue($cells[$indexOf[$column]] ?? null))) : '',
+                $compared
+            ));
+
+            if ($details === $above) {
+                foreach ($this->reportColumns() as $column) {
+                    if (isset($indexOf[$column])) {
+                        $rows[$number][$indexOf[$column]] = null;
+                    }
+                }
+            }
+
+            $above = $details;
+        }
+
+        return $rows;
+    }
+
     // For a report submitted on the page (ReportResponseForm): the report's columns, its items' columns, the
     // column naming it, the items' reply date column, a district as saved, and the key a report is matched by.
     public function reportColumnNames(): array
@@ -204,7 +270,8 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
                 $key = $this->reportKey($report['values'], $report['items'][0][$dateColumn]);
 
                 if (isset($rowOfKey[$key])) {
-                    $problem = [$this->nameColumn(), 'The same '.strtolower($columns[$this->nameColumn()]['heading']).', district and '
+                    $problem = [$this->nameColumn(), 'The same '.strtolower($columns[$this->nameColumn()]['heading'])
+                        .($this->keyHasDistrict() ? ', district and ' : ' and ')
                         .$columns[$dateColumn]['heading'].' are already on row '.$rowOfKey[$key].'. Keep only one of these reports.'];
                 } else {
                     $rowOfKey[$key] = $report['row'];
@@ -317,7 +384,7 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
     private function savedReports(): array
     {
         $columns = [...array_keys($this->columns()), ...array_keys($this->reportExtra([]))];
-        $groupColumns = ['initiative_file_id', ...$this->reportColumns()];
+        $groupColumns = ['initiative_file_id', ...$this->groupColumns()];
         $groups = [];
         $groupKey = null;
 
@@ -373,7 +440,7 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
     {
         $name = $values[$this->nameColumn()] ?? null;
 
-        return $this->normalize((string) ($values['district'] ?? '')).'|'.$date.'|'
+        return ($this->keyHasDistrict() ? $this->normalize((string) ($values['district'] ?? '')) : '').'|'.$date.'|'
             .($name === null ? 'sr:'.($values['source_sr'] ?? '') : $this->normalize($name));
     }
 }

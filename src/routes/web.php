@@ -17,6 +17,7 @@ use App\Http\Controllers\Initiatives\LocalGovernment\UcMcOfficeServiceDeliveryCo
 use App\Http\Controllers\Initiatives\SpecialEducation\SpecialEducationInstitutesController;
 use App\Http\Controllers\Initiatives\HousingUrbanDevelopment\PunjabSaafPaniAuthorityController;
 use App\Http\Controllers\Initiatives\LocalGovernment\PunjabDevelopmentProgramController;
+use App\Http\Controllers\Initiatives\SchoolEducation\EarlyChildhoodCareEducationController;
 // Login routes
 Route::get('/', [AuthController::class, 'showLogin'])
     ->name('home');
@@ -99,6 +100,16 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             Route::post('/additional-classrooms/map-download', [AdditionalClassroomsController::class, 'mapDownload'])
                 ->name('initiatives.additional-classrooms.map-download');
+
+            // Early Childhood Care and Education (School Education)
+            Route::get('/ecce/data', [EarlyChildhoodCareEducationController::class, 'data'])
+                ->name('initiatives.ecce.data');
+
+            Route::get('/ecce/export', [EarlyChildhoodCareEducationController::class, 'export'])
+                ->name('initiatives.ecce.export');
+
+            Route::post('/ecce/map-download', [EarlyChildhoodCareEducationController::class, 'mapDownload'])
+                ->name('initiatives.ecce.map-download');
 
             // Chief Minister's Punjab Schools Meal Program (School Education)
             Route::get('/school-meal/data', [SchoolMealProgramController::class, 'data'])
@@ -187,6 +198,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
                 Route::post('/school-meal/import', [SchoolMealProgramController::class, 'import'])
                     ->name('initiatives.school-meal.import');
+
+                Route::post('/ecce/import', [EarlyChildhoodCareEducationController::class, 'import'])
+                    ->name('initiatives.ecce.import');
 
                 Route::post('/uc-mc-office-service-delivery/import', [UcMcOfficeServiceDeliveryController::class, 'import'])
                     ->name('initiatives.uc-mc-office-service-delivery.import');

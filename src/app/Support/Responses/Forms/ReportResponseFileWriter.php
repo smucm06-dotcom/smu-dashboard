@@ -14,7 +14,8 @@ use RuntimeException;
 
 // Writes a report submitted on the page (ReportResponseForm) into the department's latest response file, laid
 // out as the department lays out its reports (Special Education): the report's own details (Sr, district,
-// institute) once, in cells merged down its rows, and one item (an issue and its reply) per row, each with the
+// institute) once, in cells merged down its rows (or on every row, where the department writes them so: ECCE),
+// and one item (an issue and its reply) per row, each with the
 // report and reply dates. A report already in the file has its block of rows rewritten in place, with rows
 // inserted or removed when the number of items changed, so the reports below move with it; a new report goes
 // at the end. Its photos go as links in Image 1, Image 2, … on the report's first row. As with one-row replies,
@@ -84,7 +85,8 @@ class ReportResponseFileWriter extends ResponseFileWriter
 
         foreach ($items as $index => $item) {
             $row = $start + $index;
-            $values = $item + $dates + ($index === 0 ? $report : []);
+            // The report's own details on its first row, or on every row where the department writes them so (ECCE).
+            $values = $item + $dates + ($index === 0 || $import->repeatsReportColumns() ? $report : []);
 
             foreach ($columns as $column => $number) {
                 if (array_key_exists($column, $values)) {
@@ -102,7 +104,7 @@ class ReportResponseFileWriter extends ResponseFileWriter
         }
 
         // The report's own details are one cell down its rows, as in the department's file.
-        if (! $csv && $count > 1) {
+        if (! $csv && $count > 1 && ! $import->repeatsReportColumns()) {
             foreach ($import->reportColumnNames() as $column) {
                 if (isset($columns[$column])) {
                     $sheet->mergeCells([$columns[$column], $start, $columns[$column], $end]);
