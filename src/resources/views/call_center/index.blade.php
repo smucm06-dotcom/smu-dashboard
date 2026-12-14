@@ -15,9 +15,10 @@
     @forelse ($cards as $card)
         @php
             $campaign = $card['initiative'];
+            // The campaign's kept totals (CampaignTotals): null when it has none set up.
             $summary = $card['summary'];
+            $figures = $card['figures'];
         @endphp
-        @php($figures = ($summary !== null && $summary['calls'] > 0) ? ($cardFigures[$campaign->id] ?? null) : null)
         <a href="{{ route('initiatives.show', $campaign) }}" @class(['cc-card', 'has-figures' => $figures !== null])>
             <div class="cc-icon"><i data-lucide="headset" aria-hidden="true"></i></div>
 
@@ -27,6 +28,8 @@
 
                 @if ($figures !== null)
                     {{-- The campaign's own banner figures are shown below. --}}
+                @elseif ($summary !== null && ! $summary['ready'])
+                    <span class="cc-figures">Working out the figures…</span>
                 @elseif ($summary !== null && $summary['calls'] > 0)
                     <span class="cc-figures">
                         <b>{{ number_format($summary['calls']) }}</b> calls
@@ -37,6 +40,11 @@
                     </span>
                 @else
                     <span class="cc-figures">No calls uploaded yet</span>
+                @endif
+
+                {{-- The figures shown are the last ones worked out; newer ones are on their way (an upload just finished, say). --}}
+                @if (($summary['ready'] ?? false) && $summary['updating'])
+                    <span class="cc-updating"><i data-lucide="refresh-cw" aria-hidden="true"></i>Updating figures</span>
                 @endif
             </div>
 
@@ -78,6 +86,8 @@
     .cc-dept { font-size: 11px; font-weight: 600; color: #0B6046; overflow-wrap: anywhere; }
     .cc-figures { font-size: 11px; color: #687D73; line-height: 1.5; overflow-wrap: anywhere; }
     .cc-figures b { color: #173F32; font-variant-numeric: tabular-nums; }
+    .cc-updating { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #8A6A1F; line-height: 1.5; }
+    .cc-updating svg { flex-shrink: 0; width: 12px; height: 12px; }
 
     .cc-arrow { flex-shrink: 0; color: #687D73; transition: color .2s, transform .2s; }
     .cc-arrow svg { width: 17px; height: 17px; }

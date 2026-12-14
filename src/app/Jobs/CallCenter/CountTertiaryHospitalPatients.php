@@ -3,6 +3,7 @@
 namespace App\Jobs\CallCenter;
 
 use App\Dashboards\Initiatives\SpecializedHealthcare\TertiaryHospitalsDashboard;
+use App\Support\CallCenter\CampaignTotals;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,5 +35,10 @@ class CountTertiaryHospitalPatients implements ShouldQueue, ShouldBeUnique
     public function handle(TertiaryHospitalsDashboard $dashboard): void
     {
         $dashboard->countPeople($this->from, $this->to);
+
+        // The patients for all dates are on the Call Center page's card too.
+        if ($this->from === '' && $this->to === '') {
+            CampaignTotals::queueRefreshForSummary(TertiaryHospitalsDashboard::class);
+        }
     }
 }
