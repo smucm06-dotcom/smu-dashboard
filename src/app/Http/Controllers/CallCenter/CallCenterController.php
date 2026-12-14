@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CallCenter;
 use App\Http\Controllers\Controller;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
+use App\Support\CallCenter\CampaignTotals;
 use App\Support\InitiativeCards\InitiativeCardFigures;
 use Illuminate\Http\Request;
 
@@ -31,14 +32,23 @@ class CallCenterController extends Controller
             }
         }
 
-        $cards = $campaigns->map(function (Initiative $campaign) {
-            $summary = config("call_center.campaigns.{$campaign->table_name}.summary");
+        // Each campaign's totals and banner figures are worked out in the background and kept (CampaignTotals), so
+        // this page reads a few small tables however many campaigns and calls there are.
+        $totals = app(CampaignTotals::class)->forCampaigns($campaigns);
+        $looks = app(InitiativeCardFigures::class);
+
+        $cards = $campaigns->map(function (Initiative $campaign) use ($totals, $looks) {
+            $summary = $totals[$campaign->id] ?? null;
+            $counted = ($summary['ready'] ?? false) && $summary['calls'] > 0;
 
             return [
                 'initiative' => $campaign,
-                'summary' => $summary === null ? null : app($summary)->summary(),
+                'summary' => $summary,
+                // The campaign page's first four banner figures, as the page counts them.
+                'figures' => $counted && $summary['stats'] !== [] ? $looks->campaignFigures($summary['stats']) : null,
             ];
         });
+        $kept = fn (string $figure) => $cards->sum(fn ($card) => ($card['summary']['ready'] ?? false) ? $card['summary'][$figure] : 0);
 
         $topbar = [
             'title' => 'Call Center',
@@ -46,8 +56,8 @@ class CallCenterController extends Controller
             // Numbered 1 to 4 by this page's styles, like the Departments page.
             'stats' => [
                 ['label' => 'Campaigns', 'value' => $campaigns->count()],
-                ['label' => 'Calls made', 'value' => $cards->sum(fn ($card) => $card['summary']['calls'] ?? 0), 'info' => 'across all campaigns'],
-                ['label' => 'People called', 'value' => $cards->sum(fn ($card) => $card['summary']['people'] ?? 0), 'info' => 'each counted once'],
+                ['label' => 'Calls made', 'value' => $kept('calls'), 'info' => 'across all campaigns'],
+                ['label' => 'People called', 'value' => $kept('people'), 'info' => 'each counted once'],
                 [
                     'label' => 'Call files uploaded',
                     'value' => InitiativeFile::where('type', InitiativeFile::TYPE_OUR_VISITS)
@@ -57,9 +67,6 @@ class CallCenterController extends Controller
             ],
         ];
 
-        // Each card shows its campaign page's first four banner figures, as the page counts them.
-        $cardFigures = app(InitiativeCardFigures::class)->forCampaigns($campaigns);
-
-        return view('call_center.index', compact('cards', 'topbar', 'cardFigures'));
+        return view('call_center.index', compact('cards', 'topbar'));
     }
 }

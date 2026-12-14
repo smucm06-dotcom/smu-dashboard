@@ -4,6 +4,7 @@ namespace App\Jobs\CallCenter;
 
 use App\Models\CallCenterUpload;
 use App\Models\InitiativeFile;
+use App\Support\CallCenter\CampaignTotals;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -110,5 +111,11 @@ class DeleteCallCenterFile implements ShouldQueue
             'result' => $result + ['fileName' => $task->original_name],
             'finished_at' => now(),
         ]);
+
+        // A delete stopped part way keeps the file but not all its calls, so the Call Center page's totals are
+        // worked out again. A finished delete removes the file, and the relink that follows does it.
+        if (isset($result['failure'])) {
+            CampaignTotals::queueRefresh($task->initiative_id);
+        }
     }
 }

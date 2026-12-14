@@ -6,6 +6,7 @@ use App\Imports\CallCenter\ImportFailed;
 use App\Imports\CallCenter\UploadProgress;
 use App\Models\CallCenterUpload;
 use App\Models\InitiativeFile;
+use App\Support\CallCenter\CampaignTotals;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,9 @@ class ProcessCallCenterUpload implements ShouldQueue
 
         // A campaign whose totals take long to work out does it now, so the page opens quickly afterwards.
         self::warm($campaign);
+
+        // And the Call Center page's totals for it, in the background.
+        CampaignTotals::queueRefresh($upload->initiative_id);
     }
 
     public static function warm(?array $campaign): void
