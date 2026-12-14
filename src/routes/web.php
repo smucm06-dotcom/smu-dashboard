@@ -18,6 +18,7 @@ use App\Http\Controllers\Initiatives\SpecialEducation\SpecialEducationInstitutes
 use App\Http\Controllers\Initiatives\HousingUrbanDevelopment\PunjabSaafPaniAuthorityController;
 use App\Http\Controllers\Initiatives\LocalGovernment\PunjabDevelopmentProgramController;
 use App\Http\Controllers\Initiatives\SchoolEducation\EarlyChildhoodCareEducationController;
+use App\Http\Controllers\Initiatives\SchoolEducation\MissingFacilitiesController;
 // Login routes
 Route::get('/', [AuthController::class, 'showLogin'])
     ->name('home');
@@ -111,6 +112,16 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::post('/ecce/map-download', [EarlyChildhoodCareEducationController::class, 'mapDownload'])
                 ->name('initiatives.ecce.map-download');
 
+            // Provision of Missing Facilities to Government Schools (School Education)
+            Route::get('/missing-facilities/data', [MissingFacilitiesController::class, 'data'])
+                ->name('initiatives.missing-facilities.data');
+
+            Route::get('/missing-facilities/export', [MissingFacilitiesController::class, 'export'])
+                ->name('initiatives.missing-facilities.export');
+
+            Route::post('/missing-facilities/map-download', [MissingFacilitiesController::class, 'mapDownload'])
+                ->name('initiatives.missing-facilities.map-download');
+
             // Chief Minister's Punjab Schools Meal Program (School Education)
             Route::get('/school-meal/data', [SchoolMealProgramController::class, 'data'])
                 ->name('initiatives.school-meal.data');
@@ -201,6 +212,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
                 Route::post('/ecce/import', [EarlyChildhoodCareEducationController::class, 'import'])
                     ->name('initiatives.ecce.import');
+
+                Route::post('/missing-facilities/import', [MissingFacilitiesController::class, 'import'])
+                    ->name('initiatives.missing-facilities.import');
 
                 Route::post('/uc-mc-office-service-delivery/import', [UcMcOfficeServiceDeliveryController::class, 'import'])
                     ->name('initiatives.uc-mc-office-service-delivery.import');
