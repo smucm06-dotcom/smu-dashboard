@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Cache;
 // data or its uploaded files change.
 // - On a department's page: the four banner cards every initiative has (total, visited, reports or issues
 //   found, responses), with the page's own labels.
-// - On the Call Center page: a campaign's first four banner cards, which differ from campaign to campaign.
+// - On the Call Center page: a campaign's first four banner cards, which differ from campaign to campaign. They
+//   are worked out in the background and kept with the campaign's totals (App\Support\CallCenter\CampaignTotals),
+//   so the page never counts calls.
 class InitiativeCardFigures
 {
     // Initiative cards: the banner cards shown, in this order, with their icon and colour.
@@ -63,10 +65,20 @@ class InitiativeCardFigures
         return $this->forEach($initiatives, fn (Initiative $initiative, array $stats) => $this->initiativeFigures($initiative, $stats));
     }
 
-    // Campaign id => its figures, for the campaigns whose page shows banner figures.
-    public function forCampaigns(Collection $campaigns): array
+    // A campaign's first banner figures as its page counts them, to be kept for its card on the Call Center page
+    // (App\Support\CallCenter\CampaignTotals works them out in the background). null when its page has none.
+    public function campaignStats(Initiative $campaign): ?array
     {
-        return $this->forEach($campaigns, fn (Initiative $campaign, array $stats) => $this->campaignFigures($stats));
+        $controller = config("initiatives.{$campaign->table_name}");
+
+        if ($controller === null || ! is_subclass_of($controller, HasCardFigures::class)) {
+            return null;
+        }
+
+        return array_map(
+            fn (array $stat) => array_intersect_key($stat, array_flip(['id', 'label', 'value', 'display'])),
+            array_slice(array_values(app($controller)->cardFigures($campaign)), 0, self::CAMPAIGN_FIGURES)
+        );
     }
 
     private function forEach(Collection $initiatives, callable $pick): array
@@ -113,7 +125,8 @@ class InitiativeCardFigures
         return $figures;
     }
 
-    private function campaignFigures(array $stats): array
+    // A campaign card's figures, from its kept banner figures (campaignStats()).
+    public function campaignFigures(array $stats): array
     {
         return array_map(
             fn (array $stat) => $this->figure($stat, self::CAMPAIGN_LOOKS[$stat['id'] ?? ''] ?? self::CAMPAIGN_DEFAULT_LOOK),

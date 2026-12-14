@@ -42,6 +42,13 @@ class TertiaryHospitalsDashboard
         ];
     }
 
+    // True while the patients for all dates are still being counted in the background: the Call Center page's kept
+    // totals then show the last count, and are worked out again when it finishes (CampaignTotals).
+    public function stillCounting(): bool
+    {
+        return (bool) ($this->data()['meta']['pending'] ?? false);
+    }
+
     // Called by the background worker once a file is saved or removed: counts the patients for all dates, so the
     // page has every figure ready, and clears the figures kept for earlier sets of files.
     public function warm(): void

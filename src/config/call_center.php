@@ -89,4 +89,8 @@ return [
     // The queue the pages' background counts run on (patients for chosen dates, say). Its own worker
     // (compose.yaml: figures) runs them at once, even while a big upload is being read.
     'figures_queue' => 'figures',
+
+    // The Call Center page's kept totals (App\Support\CallCenter\CampaignTotals) are worked out again after every
+    // upload or deleted file, and also once they are this many hours old, in case anything else changed them.
+    'totals_refresh_hours' => 24,
 ];
