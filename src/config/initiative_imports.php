@@ -10,6 +10,7 @@ use App\Imports\Initiatives\SchoolEducation\AdditionalClassroomResponseImport;
 use App\Imports\Initiatives\SchoolEducation\AdditionalClassroomSchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\EcceResponseImport;
 use App\Imports\Initiatives\SchoolEducation\EcceSchoolListImport;
+use App\Imports\Initiatives\SchoolEducation\MissingFacilitySchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1ResponseImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase1SchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase2ResponseImport;
@@ -45,6 +46,10 @@ return [
     'early_childhood_care_education' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => EcceSchoolListImport::class,
         InitiativeFile::TYPE_DEPARTMENT_RESPONSE => EcceResponseImport::class,
+    ],
+    // No department response file yet; its import is added when the file comes.
+    'missing_facilities' => [
+        InitiativeFile::TYPE_DEPARTMENT_LIST => MissingFacilitySchoolListImport::class,
     ],
     'lgcd_uc_mc_office_service_delivery' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => UcMcListImport::class,

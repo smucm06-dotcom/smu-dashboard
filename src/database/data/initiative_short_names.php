@@ -266,7 +266,7 @@ return [
     'afternoon_school_program' => 'Afternoon School',
     'early_childhood_care_education' => 'ECCE',
     'maryam_nawaz_academic_leadership_center' => 'Academic Leadership Center',
-    'missing_facilities_it_labs_peima' => 'Missing Facilities and IT Labs',
+    'missing_facilities' => 'Missing Facilities',
     'nawaz_sharif_centre_excellence_10_divisions' => 'NS Excellence 10 Divisions',
     'nawaz_sharif_centre_excellence_ece_phase_2' => 'NS Excellence ECE Phase 2',
     'nawaz_sharif_centre_excellence_phase_1' => 'NS Excellence Phase 1',

@@ -32,10 +32,13 @@ class EducationSeeder extends Seeder
                     'table_name' => 'additional_classrooms',
                 ],
 
-                // [
-                //     'name' => 'Provision of Missing Facilities and IT Labs in Public Schools of Punjab (through PEIMA)',
-                //     'table_name' => 'missing_facilities_it_labs_peima',
-                // ],
+                // The original name, to switch back: 'Provision of Missing Facilities and IT Labs in Public Schools
+                // of Punjab (through PEIMA)' (table_name was 'missing_facilities_it_labs_peima'). Only the name
+                // needs changing to switch back; the table name stays, so the data stays with the page.
+                [
+                    'name' => 'Provision of Missing Facilities to Government Schools',
+                    'table_name' => 'missing_facilities',
+                ],
 
                 // [
                 //     'name' => 'Re-construction of Dangerous Buildings of Public Schools of Punjab (through PEIMA)',
