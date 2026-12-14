@@ -23,6 +23,8 @@ class InitiativeCardFigures
         'c-reports' => ['icon' => 'send', 'tone' => 'amber'],
         // In place of reports sent, on a page whose banner counts the schools with issues instead (ECCE).
         'c-issues' => ['icon' => 'triangle-alert', 'tone' => 'amber'],
+        // In place of reports sent, on a page whose banner counts the photos from the visits (Missing Facilities).
+        'c-photos' => ['icon' => 'camera', 'tone' => 'amber'],
         'c-replied' => ['icon' => 'message-square-reply', 'tone' => 'red'],
     ];
 
@@ -35,6 +37,7 @@ class InitiativeCardFigures
         'punjab_schools_meal_program' => 'school',
         'special_education_institutes' => 'school',
         'early_childhood_care_education' => 'school',
+        'missing_facilities' => 'school',
         'punjab_saaf_pani_authority' => 'droplets',
         'lgcd_uc_mc_office_service_delivery' => 'landmark',
         'lgcd_punjab_development_program' => 'building-2',
