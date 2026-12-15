@@ -83,6 +83,12 @@ abstract class PsrpVisitImport
         return implode('|', array_map(fn ($column) => $record[$column] ?? '', $this->keyColumns()));
     }
 
+    // What a row with the same key as an earlier row is told. A page with its own key says it in its own words.
+    protected function repeatedKeyMessage(int $row): string
+    {
+        return "Same school and visit date as row {$row}.";
+    }
+
     protected function headingsNotFoundMessage(): string
     {
         return 'The column headings could not be found. The file needs an EMIS column (such as "EMIS Code") '
@@ -169,9 +175,9 @@ abstract class PsrpVisitImport
                 if (isset($rowOfKey[$key])) {
                     $rowProblems[] = $this->problem(
                         $number,
-                        'emis_code',
-                        $record['emis_code'],
-                        "Same school and visit date as row {$rowOfKey[$key]}."
+                        $this->keyColumns()[0],
+                        $record[$this->keyColumns()[0]],
+                        $this->repeatedKeyMessage($rowOfKey[$key])
                     );
                 } else {
                     $rowOfKey[$key] = $number;

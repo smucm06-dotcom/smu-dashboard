@@ -45,10 +45,13 @@ class EducationSeeder extends Seeder
                 //     'table_name' => 'reconstruction_dangerous_buildings_peima',
                 // ],
 
-                // [
-                //     'name' => 'Establishment of Schools of Eminence using Existing Infrastructure in all Districts',
-                //     'table_name' => 'schools_of_eminence_existing_infrastructure',
-                // ],
+                // The original name, to switch back: 'Establishment of Schools of Eminence using Existing
+                // Infrastructure in all Districts' (table_name was 'schools_of_eminence_existing_infrastructure').
+                // Only the name needs changing to switch back; the table name stays, so the data stays with the page.
+                [
+                    'name' => 'Nawaz Sharif School of Eminence',
+                    'table_name' => 'nawaz_sharif_school_eminence',
+                ],
 
                 // [
                 //     'name' => 'Establishment of STEAM Labs across Punjab',

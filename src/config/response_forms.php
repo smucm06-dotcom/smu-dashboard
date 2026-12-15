@@ -2,6 +2,7 @@
 
 use App\Support\Responses\Forms\AdditionalClassroomsResponseForm;
 use App\Support\Responses\Forms\EcceResponseForm;
+use App\Support\Responses\Forms\NsseResponseForm;
 use App\Support\Responses\Forms\PsrpPhase1ResponseForm;
 use App\Support\Responses\Forms\PsrpPhase2ResponseForm;
 use App\Support\Responses\Forms\SchoolMealResponseForm;
@@ -18,4 +19,5 @@ return [
     // A report over several rows (ReportResponseForm).
     'special_education_institutes' => SpecialEducationResponseForm::class,
     'early_childhood_care_education' => EcceResponseForm::class,
+    'nawaz_sharif_school_eminence' => NsseResponseForm::class,
 ];
