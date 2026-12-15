@@ -74,8 +74,9 @@ abstract class ReportResponseForm extends ResponseForm
         $simple = fn (?string $text) => str_replace(' ', '', trim((string) preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower((string) $text))));
         $name = $simple($school['n']);
 
+        $code = $this->codeColumn();
         $candidates = $model::query()->toBase()
-            ->where(fn ($query) => $query->where('emis_code', $school['e'])->orWhereNull('emis_code'))
+            ->where(fn ($query) => $query->where($code, $school['e'])->orWhereNull($code))
             ->orderBy('id')
             ->get();
 
@@ -84,7 +85,7 @@ abstract class ReportResponseForm extends ResponseForm
         foreach ($this->groups($candidates, $import->reportGroupColumnNames()) as $rows) {
             $first = $rows[0];
 
-            if ($first->emis_code !== null ? (string) $first->emis_code !== $school['e'] : $simple($first->{$nameColumn}) !== $name || $name === '') {
+            if ($first->{$code} !== null ? (string) $first->{$code} !== $school['e'] : $simple($first->{$nameColumn}) !== $name || $name === '') {
                 continue;
             }
 
@@ -144,7 +145,7 @@ abstract class ReportResponseForm extends ResponseForm
     {
         $import = $this->reportImport();
 
-        return $import->nameColumnName() === 'emis_code' ? ucfirst($this->placeWord()).' name or EMIS' : $this->headingOf($import->nameColumnName()).' or EMIS';
+        return $import->nameColumnName() === 'emis_code' ? ucfirst($this->placeWord()).' name or '.$this->codeLabel() : $this->headingOf($import->nameColumnName()).' or '.$this->codeLabel();
     }
 
     public function imagesOfReport(string $key): int

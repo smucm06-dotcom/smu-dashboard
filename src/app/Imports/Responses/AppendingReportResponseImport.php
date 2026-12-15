@@ -64,6 +64,13 @@ abstract class AppendingReportResponseImport extends AppendingResponseImport
         return false;
     }
 
+    // Item columns the department also writes once per report, in cells merged down its rows, such as both dates
+    // (NSSE). A report submitted on the page writes them the same way (ReportResponseFileWriter).
+    public function mergedColumnNames(): array
+    {
+        return [];
+    }
+
     // In a file that writes the report's details on every row, a row whose details and report date are the same as
     // the row above's goes on with that report: its details are read as if written once, on the report's first row.
     protected function prepareRows(array $rows, array $headingColumns, string $path, string $extension, ?string $sheet): array
