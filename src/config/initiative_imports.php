@@ -19,6 +19,8 @@ use App\Imports\Initiatives\SchoolEducation\PsrpPhase2ResponseImport;
 use App\Imports\Initiatives\SchoolEducation\PsrpPhase2SchoolListImport;
 use App\Imports\Initiatives\SchoolEducation\SchoolMealResponseImport;
 use App\Imports\Initiatives\SchoolEducation\SchoolMealSchoolListImport;
+use App\Imports\Initiatives\SchoolEducation\SpokenEnglishResponseImport;
+use App\Imports\Initiatives\SchoolEducation\SpokenEnglishSchoolListImport;
 use App\Imports\Initiatives\SpecialEducation\SpecialEducationInstituteListImport;
 use App\Imports\Initiatives\SpecialEducation\SpecialEducationResponseImport;
 use App\Models\InitiativeFile;
@@ -56,6 +58,10 @@ return [
     'nawaz_sharif_school_eminence' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => NsseSchoolListImport::class,
         InitiativeFile::TYPE_DEPARTMENT_RESPONSE => NsseResponseImport::class,
+    ],
+    'spoken_english_initiative_pef' => [
+        InitiativeFile::TYPE_DEPARTMENT_LIST => SpokenEnglishSchoolListImport::class,
+        InitiativeFile::TYPE_DEPARTMENT_RESPONSE => SpokenEnglishResponseImport::class,
     ],
     'lgcd_uc_mc_office_service_delivery' => [
         InitiativeFile::TYPE_DEPARTMENT_LIST => UcMcListImport::class,

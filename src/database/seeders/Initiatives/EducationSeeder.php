@@ -108,10 +108,10 @@ class EducationSeeder extends Seeder
                 //     'table_name' => 'water_filtration_plants_3_schools',
                 // ],
 
-                // [
-                //     'name' => 'Spoken English Initiative – PEF Schools',
-                //     'table_name' => 'spoken_english_initiative_pef',
-                // ],
+                [
+                    'name' => 'Spoken English Initiative – PEF Schools',
+                    'table_name' => 'spoken_english_initiative_pef',
+                ],
 
                 // [
                 //     'name' => 'Establishment of First Nawaz Sharif School of Eminence, Jalalpur Pirwala, Multan',
