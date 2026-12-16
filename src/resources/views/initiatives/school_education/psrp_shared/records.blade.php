@@ -65,7 +65,8 @@
 
         return [
             'title' => $visit->{$nameColumn} ?: $untitledVisit($visit),
-            'subtitle' => trim(($visit->district ?? '').' · '.$visit->visited_at->format('j M Y'), ' ·'),
+            // A visit file with no visit date (Spoken English) shows the district alone.
+            'subtitle' => trim(($visit->district ?? '').' · '.$visit->visited_at?->format('j M Y'), ' ·'),
             'fields' => $fields,
         ];
     };

@@ -39,6 +39,7 @@ class InitiativeCardFigures
         'early_childhood_care_education' => 'school',
         'missing_facilities' => 'school',
         'nawaz_sharif_school_eminence' => 'school',
+        'spoken_english_initiative_pef' => 'school',
         'punjab_saaf_pani_authority' => 'droplets',
         'lgcd_uc_mc_office_service_delivery' => 'landmark',
         'lgcd_punjab_development_program' => 'building-2',
