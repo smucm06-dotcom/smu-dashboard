@@ -52,7 +52,7 @@ class DepartmentReportResponseController extends Controller
         $text = ['string', 'max:60000', 'not_regex:/^\s*=/'];
 
         $rules = [
-            'emis_code' => ['required', 'string', 'regex:/^\d{1,20}$/'],
+            'emis_code' => ['required', 'string', 'regex:'.$form->codePattern()],
             'report' => ['required', 'string', 'max:255'],
             $reportDate => ['required_if:report,new', 'nullable', ...$date],
             $replyDate => ['required', ...$date],
@@ -74,7 +74,7 @@ class DepartmentReportResponseController extends Controller
 
         $validator = Validator::make($request->all(), $rules, [
             'required' => ':attribute is required.',
-            'emis_code.required' => 'Choose the '.$form->placeWord().': search for it by its name or EMIS code.',
+            'emis_code.required' => 'Choose the '.$form->placeWord().': search for it by its name or '.$form->codeWords().'.',
             'emis_code.regex' => 'Choose the '.$form->placeWord().' from the search results.',
             'report.required' => 'Choose which SMU report this reply is for.',
             $reportDate.'.required_if' => $form->headingOf($reportDate).' is required for a new report.',
@@ -109,7 +109,7 @@ class DepartmentReportResponseController extends Controller
             $school = $form->findSchool((string) $request->input('emis_code'));
 
             if ($school === null) {
-                $errors->add('emis_code', 'No '.$form->placeWord().' with this EMIS code is on this page\'s list. Choose it from the search results.');
+                $errors->add('emis_code', 'No '.$form->placeWord().' with this '.$form->codeWords().' is on this page\'s list. Choose it from the search results.');
 
                 return;
             }
@@ -200,7 +200,7 @@ class DepartmentReportResponseController extends Controller
         $photos = $result['images'].' photo'.($result['images'] === 1 ? '' : 's');
 
         $request->session()->flash('initiativeFileSaved',
-            ($result['added'] ? 'Reply added' : 'Reply updated').' for '.$school['n'].', EMIS '.$school['e'].': '.$issues.', with '.$photos
+            ($result['added'] ? 'Reply added' : 'Reply updated').' for '.$school['n'].', '.$form->codeLabel().' '.$school['e'].': '.$issues.', with '.$photos
             .($result['added'] ? '. It was added to the end of ' : '. Its rows were updated in ').$result['file'].'.');
 
         return $request->expectsJson() ? response()->json(['redirect' => $page]) : redirect()->to($page);

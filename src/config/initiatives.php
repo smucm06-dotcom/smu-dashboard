@@ -6,9 +6,11 @@ use App\Http\Controllers\Initiatives\LocalGovernment\UcMcOfficeServiceDeliveryCo
 use App\Http\Controllers\Initiatives\SchoolEducation\AdditionalClassroomsController;
 use App\Http\Controllers\Initiatives\SchoolEducation\EarlyChildhoodCareEducationController;
 use App\Http\Controllers\Initiatives\SchoolEducation\MissingFacilitiesController;
+use App\Http\Controllers\Initiatives\SchoolEducation\NawazSharifSchoolEminenceController;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase1Controller;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase2Controller;
 use App\Http\Controllers\Initiatives\SchoolEducation\SchoolMealProgramController;
+use App\Http\Controllers\Initiatives\SchoolEducation\SpokenEnglishController;
 use App\Http\Controllers\Initiatives\SpecialEducation\SpecialEducationInstitutesController;
 
 return [
@@ -19,6 +21,8 @@ return [
     'punjab_schools_meal_program' => SchoolMealProgramController::class,
     'early_childhood_care_education' => EarlyChildhoodCareEducationController::class,
     'missing_facilities' => MissingFacilitiesController::class,
+    'nawaz_sharif_school_eminence' => NawazSharifSchoolEminenceController::class,
+    'spoken_english_initiative_pef' => SpokenEnglishController::class,
     'lgcd_uc_mc_office_service_delivery' => UcMcOfficeServiceDeliveryController::class,
     'punjab_saaf_pani_authority' => PunjabSaafPaniAuthorityController::class,
     'lgcd_punjab_development_program' => PunjabDevelopmentProgramController::class,

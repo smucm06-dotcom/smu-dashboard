@@ -51,12 +51,13 @@
             data-response-heading="{{ $form->headingOf($responseColumn) }}"
             data-report-date="{{ $reportDate }}"
             data-place="{{ $place }}"
+            data-code-words="{{ $form->codeWords() }}"
         >
             @csrf
 
             <div class="ifile-error" role="alert" data-rform-summary hidden></div>
 
-            {{-- The institute: found by its name or EMIS code, which fills in its district. --}}
+            {{-- The institute: found by its name or code (EMIS, or the page's own), which fills in its district. --}}
             <div class="rform-field">
                 <label class="ifile-label" for="rformSchool">{{ $form->searchLabel() }}</label>
                 <div class="rform-search">
@@ -65,7 +66,7 @@
                         class="rform-input"
                         type="search"
                         autocomplete="off"
-                        placeholder="Type {{ $place === 'institute' ? 'an' : 'a' }} {{ $place }} name or EMIS code"
+                        placeholder="Type {{ $place === 'institute' ? 'an' : 'a' }} {{ $place }} name or {{ $form->codeWords() }}"
                         role="combobox"
                         aria-autocomplete="list"
                         aria-expanded="false"
@@ -79,7 +80,7 @@
 
                 <dl class="rform-school" data-school-card hidden>
                     <div><dt>{{ $form->headingOf('district') }}</dt><dd data-school-value="district"></dd></div>
-                    <div><dt>EMIS</dt><dd data-school-value="emis"></dd></div>
+                    <div><dt>{{ $form->codeLabel() }}</dt><dd data-school-value="emis"></dd></div>
                 </dl>
                 <p class="rform-err" data-error-for="emis_code" hidden></p>
             </div>
@@ -239,6 +240,7 @@
 
                 // "institute" or "school", as the page calls the place a report is on.
                 const place = form.dataset.place || 'institute';
+                const codeWords = form.dataset.codeWords || 'EMIS code';
                 const search = form.querySelector('[data-school-search]');
                 const results = form.querySelector('[data-school-results]');
                 const emis = form.querySelector('[data-school-emis]');
@@ -319,7 +321,7 @@
                     results.replaceChildren();
 
                     if (found.length === 0) {
-                        results.append(el('p', '', 'No ' + place + ' found. Try part of the name or the EMIS code.'));
+                        results.append(el('p', '', 'No ' + place + ' found. Try part of the name or the ' + codeWords + '.'));
                     }
 
                     found.forEach(function (school, index) {
@@ -677,7 +679,7 @@
                     clearErrors();
 
                     const missing = {};
-                    if (emis.value === '') missing.emis_code = ['Choose the ' + place + ': search for it by its name or EMIS code.'];
+                    if (emis.value === '') missing.emis_code = ['Choose the ' + place + ': search for it by its name or ' + codeWords + '.'];
                     else if (report === null) missing.report = ['Choose which SMU report this reply is for.'];
                     items.forEach(function (item, index) {
                         if (! item.locked && item.issue.trim() === '') missing['items.' + index + '.issue'] = ['Write issue ' + (index + 1) + '.'];

@@ -50,7 +50,36 @@ abstract class ResponseForm
     // list's district column (School Meal's tehsils) adds what it needs, and reads it in districtOf().
     protected function listColumns(): array
     {
-        return ['emis_code', $this->schoolNameSelect(), 'district'];
+        return [$this->codeSelect(), $this->schoolNameSelect(), 'district'];
+    }
+
+    // The school list's and reply table's column holding the school's code (NSSE: school_code).
+    protected function codeColumn(): string
+    {
+        return 'emis_code';
+    }
+
+    // What a school's code looks like: EMIS codes are digits only (NSSE: ATK-ATK-NSSE-0002-01).
+    public function codePattern(): string
+    {
+        return '/^\d{1,20}$/';
+    }
+
+    // What the form calls a school's code: on its own ("EMIS 123") and in a sentence ("name or EMIS code").
+    public function codeLabel(): string
+    {
+        return 'EMIS';
+    }
+
+    public function codeWords(): string
+    {
+        return 'EMIS code';
+    }
+
+    // The code column, read as emis_code.
+    protected function codeSelect(): string
+    {
+        return $this->codeColumn() === 'emis_code' ? 'emis_code' : $this->codeColumn().' as emis_code';
     }
 
     // The school list's and visits' column holding the school's name (Special Education: institution_name).
@@ -130,10 +159,10 @@ abstract class ResponseForm
 
         foreach (array_filter([$this->schoolModel(), $this->visitModel()]) as $model) {
             $rows = $model::query()->toBase()
-                ->where(fn ($query) => $query->where('emis_code', 'like', $like.'%')->orWhere($this->schoolNameColumn(), 'like', '%'.$like.'%'))
-                ->orderBy('emis_code')
+                ->where(fn ($query) => $query->where($this->codeColumn(), 'like', $like.'%')->orWhere($this->schoolNameColumn(), 'like', '%'.$like.'%'))
+                ->orderBy($this->codeColumn())
                 ->limit($limit)
-                ->get($model === $this->schoolModel() ? $this->listColumns() : ['emis_code', $this->schoolNameSelect(), 'district']);
+                ->get($model === $this->schoolModel() ? $this->listColumns() : [$this->codeSelect(), $this->schoolNameSelect(), 'district']);
 
             foreach ($rows as $row) {
                 $found[$row->emis_code] ??= $this->school($row);
@@ -153,10 +182,10 @@ abstract class ResponseForm
     // The school with this EMIS code, from the list or else its latest visit, or null if the page has neither.
     public function findSchool(string $emis): ?array
     {
-        $row = $this->schoolModel()::query()->toBase()->where('emis_code', $emis)->first($this->listColumns());
+        $row = $this->schoolModel()::query()->toBase()->where($this->codeColumn(), $emis)->first($this->listColumns());
 
         if ($row === null && ($visits = $this->visitModel()) !== null) {
-            $row = $visits::query()->toBase()->where('emis_code', $emis)->orderByDesc('id')->first(['emis_code', $this->schoolNameSelect(), 'district']);
+            $row = $visits::query()->toBase()->where($this->codeColumn(), $emis)->orderByDesc('id')->first([$this->codeSelect(), $this->schoolNameSelect(), 'district']);
         }
 
         return $row === null ? null : $this->school($row);

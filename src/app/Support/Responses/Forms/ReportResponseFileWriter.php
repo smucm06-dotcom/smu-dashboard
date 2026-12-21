@@ -86,7 +86,9 @@ class ReportResponseFileWriter extends ResponseFileWriter
         foreach ($items as $index => $item) {
             $row = $start + $index;
             // The report's own details on its first row, or on every row where the department writes them so (ECCE).
-            $values = $item + $dates + ($index === 0 || $import->repeatsReportColumns() ? $report : []);
+            // Dates written once per report (mergedColumnNames()) are on its first row only.
+            $rowDates = $index === 0 ? $dates : array_diff_key($dates, array_flip($import->mergedColumnNames()));
+            $values = $item + $rowDates + ($index === 0 || $import->repeatsReportColumns() ? $report : []);
 
             foreach ($columns as $column => $number) {
                 if (array_key_exists($column, $values)) {
@@ -105,7 +107,7 @@ class ReportResponseFileWriter extends ResponseFileWriter
 
         // The report's own details are one cell down its rows, as in the department's file.
         if (! $csv && $count > 1 && ! $import->repeatsReportColumns()) {
-            foreach ($import->reportColumnNames() as $column) {
+            foreach ([...$import->reportColumnNames(), ...$import->mergedColumnNames()] as $column) {
                 if (isset($columns[$column])) {
                     $sheet->mergeCells([$columns[$column], $start, $columns[$column], $end]);
                 }
