@@ -139,10 +139,10 @@ class HealthPopulationSeeder extends Seeder
                 //     'table_name' => 'hep_clinic_on_wheels',
                 // ],
 
-                // [
-                //     'name' => 'Field Hospitals',
-                //     'table_name' => 'hep_field_hospitals',
-                // ],
+                [
+                    'name' => 'Field Hospitals',
+                    'table_name' => 'hep_field_hospitals',
+                ],
 
                 // [
                 //     'name' => 'Free Medicine Program (Hepatitis & TB)',

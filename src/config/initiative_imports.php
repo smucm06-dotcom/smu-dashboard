@@ -75,4 +75,7 @@ return [
         InitiativeFile::TYPE_DEPARTMENT_LIST => PdpCityListImport::class,
         InitiativeFile::TYPE_DEPARTMENT_RESPONSE => PdpResponseImport::class,
     ],
+    'hep_field_hospitals' => [
+        InitiativeFile::TYPE_DEPARTMENT_RESPONSE => \App\Imports\Initiatives\HealthPopulation\FieldHospitalResponseImport::class,
+    ],
 ];
