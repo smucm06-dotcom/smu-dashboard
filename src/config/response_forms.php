@@ -23,4 +23,6 @@ return [
     'nawaz_sharif_school_eminence' => NsseResponseForm::class,
     // A report's findings are rows of their own anywhere in the sheet, each with its record_id.
     'spoken_english_initiative_pef' => SpokenEnglishResponseForm::class,
+    // A reply to one visit, picked from the response file (its own window and route, FieldHospitalsController).
+    'hep_field_hospitals' => \App\Support\Responses\Forms\FieldHospitalsResponseForm::class,
 ];

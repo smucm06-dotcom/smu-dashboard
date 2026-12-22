@@ -7,6 +7,8 @@ use App\Http\Controllers\DepartmentReportResponseController;
 use App\Http\Controllers\DepartmentResponseController;
 use App\Http\Controllers\InitiativeController;
 use App\Http\Controllers\InitiativeFileController;
+use App\Http\Controllers\Initiatives\HealthPopulation\FieldHospitalsController;
+use App\Http\Controllers\Initiatives\HealthPopulation\FieldHospitalsResponseController;
 use App\Http\Controllers\Initiatives\SchoolEducation\AdditionalClassroomsController;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase1Controller;
 use App\Http\Controllers\Initiatives\SchoolEducation\PsrpPhase2Controller;
@@ -144,6 +146,25 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::post('/spoken-english/map-download', [SpokenEnglishController::class, 'mapDownload'])
                 ->name('initiatives.spoken-english.map-download');
 
+            // Field Hospitals (Health & Population)
+            Route::get('/field-hospitals/data', [FieldHospitalsController::class, 'data'])
+                ->name('initiatives.field-hospitals.data');
+
+            Route::get('/field-hospitals/export', [FieldHospitalsController::class, 'export'])
+                ->name('initiatives.field-hospitals.export');
+
+            Route::post('/field-hospitals/map-download', [FieldHospitalsController::class, 'mapDownload'])
+                ->name('initiatives.field-hospitals.map-download');
+
+            // Its Submit response window: a district's visit reports, and the reply to one of them.
+            Route::get('/field-hospitals/responses/reports', [FieldHospitalsResponseController::class, 'reports'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.field-hospitals.responses.reports');
+
+            Route::post('/field-hospitals/responses', [FieldHospitalsResponseController::class, 'store'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.field-hospitals.responses.store');
+
             // Chief Minister's Punjab Schools Meal Program (School Education)
             Route::get('/school-meal/data', [SchoolMealProgramController::class, 'data'])
                 ->name('initiatives.school-meal.data');
@@ -243,6 +264,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
                 Route::post('/spoken-english/import', [SpokenEnglishController::class, 'import'])
                     ->name('initiatives.spoken-english.import');
+
+                Route::post('/field-hospitals/import', [FieldHospitalsController::class, 'import'])
+                    ->name('initiatives.field-hospitals.import');
 
                 Route::post('/uc-mc-office-service-delivery/import', [UcMcOfficeServiceDeliveryController::class, 'import'])
                     ->name('initiatives.uc-mc-office-service-delivery.import');
