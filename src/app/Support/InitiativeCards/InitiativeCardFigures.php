@@ -43,6 +43,7 @@ class InitiativeCardFigures
         'punjab_saaf_pani_authority' => 'droplets',
         'lgcd_uc_mc_office_service_delivery' => 'landmark',
         'lgcd_punjab_development_program' => 'building-2',
+        'hep_field_hospitals' => 'hospital',
     ];
 
     // Campaign cards: how many banner cards, and each kind's icon and colour by what it counts. A kind
