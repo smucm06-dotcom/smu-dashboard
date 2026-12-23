@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Dashboards\Initiatives\SchoolEducation\NsseClassifier;
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Nawaz Sharif School of Eminence: the three uploads (the department's list of campuses, our visits in rounds, the
@@ -26,6 +27,7 @@ use Tests\TestCase;
 // site name and both dates once, merged down the report's rows.
 class NawazSharifSchoolEminenceTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const RESPONSES = 'nawaz_sharif_school_eminence_responses';
@@ -221,7 +223,7 @@ class NawazSharifSchoolEminenceTest extends TestCase
             $this->assertContains($range, array_values($sheet->getMergeCells()));
         }
         $this->assertSame('2026-12-02', ExcelDate::excelToDateTimeObject($sheet->getCell('G6')->getValue())->format('Y-m-d'));
-        $this->assertSame(route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::sole()]), $sheet->getCell('H6')->getValue());
+        $this->assertSame(route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::sole()]), $sheet->getCell('H6')->getValue());
         $this->assertSame([self::LODHRAN], DB::table(self::RESPONSES)->where('site_name', 'Kehror Pakka Road, Lodhran')->pluck('school_code')->unique()->values()->all());
         $this->assertSame([$this->department->id], DB::table(self::RESPONSES)->where('school_code', self::LODHRAN)->pluck('submitted_by')->unique()->values()->all());
 
@@ -278,7 +280,7 @@ class NawazSharifSchoolEminenceTest extends TestCase
     private function submit(array $fields)
     {
         return $this->actingAs($this->department)->post(route('initiatives.responses.report.store', $this->initiative),
-            $fields + ['images' => [UploadedFile::fake()->image('evidence.jpg')]]);
+            $fields + ['evidence' => [$this->pdf()]]);
     }
 
     private function sheet()

@@ -106,6 +106,7 @@ abstract class ReportResponseForm extends ResponseForm
                 'replied' => $this->firstDate($rows, $this->replyDateColumn()),
                 'items' => array_map(fn ($row) => ['issue' => (string) $row->{$issueColumn}, 'response' => (string) $row->{$responseColumn}], $rows),
                 'photos' => $this->images($key)->count(),
+                'pdfs' => $this->documentsOfReport($key),
                 'values' => $values,
             ];
         }
@@ -153,17 +154,23 @@ abstract class ReportResponseForm extends ResponseForm
         return $this->images($key)->count();
     }
 
+    // How many evidence PDFs the report with this key already has, so the form can't go past ResponseEvidence::MAX_FILES.
+    public function documentsOfReport(string $key): int
+    {
+        return $this->documents($key)->count();
+    }
+
     // One-row replies only.
-    public function save(Initiative $initiative, array $values, array $images, User $user): array
+    public function save(Initiative $initiative, array $values, array $documents, User $user): array
     {
         throw new LogicException('A report is saved with saveReport().');
     }
 
-    // Saves the report with its photos: written into the latest response file, then the saved replies brought up
+    // Saves the report with its evidence PDFs: written into the latest response file, then the saved replies brought up
     // to date with the file, all or nothing. $values: emis_code, report (a saved report's key, or "new"), the report
     // date (new reports), the reply date, and items: [['issue' => … (added items only), 'response' => …], …], the
-    // saved report's items first, in order. Returns ['added', 'school', 'images', 'items', 'file'].
-    public function saveReport(Initiative $initiative, array $values, array $images, User $user): array
+    // saved report's items first, in order. Returns ['added', 'school', 'documents', 'items', 'file'].
+    public function saveReport(Initiative $initiative, array $values, array $documents, User $user): array
     {
         $import = $this->reportImport();
         $school = $this->findSchool((string) $values['emis_code']) ?? throw new RuntimeException('Unknown school.');
@@ -212,39 +219,31 @@ abstract class ReportResponseForm extends ResponseForm
         }
 
         try {
-            DB::transaction(function () use ($initiative, $import, $model, $table, $saved, $report, $items, $dates, $images, $user, $writer, &$stored, &$file) {
+            DB::transaction(function () use ($initiative, $import, $model, $table, $saved, $report, $items, $dates, $documents, $user, $writer, &$stored, &$file) {
                 $key = $saved['key'] ?? null;
-                $position = $key === null ? 0 : (int) $this->images($key)->max('position');
-                $added = [];
+                // The new PDFs belong to the report; a new report has no key until the file is read back (below).
+                $added = ResponseEvidence::add($initiative, $table, 0, $key, $documents, $user, $stored);
 
-                foreach ($images as $image) {
-                    $path = ResponseImageFile::store($image, DepartmentResponseImage::FOLDER.'/'.$initiative->id);
-                    $stored[] = $path;
-
-                    $added[] = DepartmentResponseImage::create([
-                        'initiative_id' => $initiative->id,
-                        'response_table' => $table,
-                        'response_id' => 0,
-                        'report_key' => $key,
-                        'stored_path' => $path,
-                        'original_name' => mb_substr($image->getClientOriginalName(), 0, 255),
-                        'size' => Storage::disk('local')->size($path),
-                        'position' => ++$position,
-                        'uploaded_by' => $user->id,
-                    ])->id;
-                }
-
-                // The report's photos: those it already had, then the new ones.
-                $ids = DepartmentResponseImage::query()
+                // The report's evidence PDFs: those it already had, then the new ones.
+                $documentIds = ResponseEvidence::of($table)
                     ->where(fn ($query) => $query->whereIn('id', $added)
-                        ->when($key !== null, fn ($query) => $query->orWhere(fn ($query) => $query->where('response_table', $table)->where('report_key', $key))))
+                        ->when($key !== null, fn ($query) => $query->orWhere('report_key', $key)))
+                    ->orderBy('position')
+                    ->orderBy('id')
+                    ->pluck('id')
+                    ->all();
+
+                // The photos it was sent with before PDFs replaced them stay linked too.
+                $ids = $key === null ? [] : DepartmentResponseImage::query()
+                    ->where('response_table', $table)
+                    ->where('report_key', $key)
                     ->orderBy('position')
                     ->orderBy('id')
                     ->pluck('id')
                     ->all();
                 $urls = array_map(fn ($id) => route('initiatives.responses.image', [$initiative, $id]), $ids);
 
-                $file = $writer->writeReport($initiative, $this, $report, $items, $dates, $key, $urls, $user);
+                $file = $writer->writeReport($initiative, $this, $report, $items, $dates, $key, $urls, $user, ResponseEvidence::urls($initiative, $documentIds));
                 $written = $writer->writtenReport();
                 $import->append($writer->checked(), $file);
 
@@ -252,6 +251,7 @@ abstract class ReportResponseForm extends ResponseForm
                 $rows = $this->rowsOf($written['key'], $file->id);
                 $model::query()->whereIn('id', $rows)->update(['submitted_by' => $user->id]);
                 DepartmentResponseImage::query()->whereIn('id', $ids)->update(['report_key' => $written['key'], 'response_id' => $rows[0] ?? 0]);
+                ResponseEvidence::of($table)->whereIn('id', $documentIds)->update(['report_key' => $written['key'], 'response_id' => $rows[0] ?? 0]);
             });
         } catch (Throwable $e) {
             Storage::disk('local')->delete($stored);
@@ -262,7 +262,7 @@ abstract class ReportResponseForm extends ResponseForm
             $lock->release();
         }
 
-        return ['added' => $saved === null, 'school' => $school, 'images' => count($images), 'items' => count($items), 'file' => $file->original_name];
+        return ['added' => $saved === null, 'school' => $school, 'documents' => count($documents), 'items' => count($items), 'file' => $file->original_name];
     }
 
     // The ids of the saved rows of the report with this key, in the given file.
@@ -321,5 +321,12 @@ abstract class ReportResponseForm extends ResponseForm
         $model = $this->reportImport()->replyModel();
 
         return DepartmentResponseImage::query()->where('response_table', (new $model)->getTable())->where('report_key', $key);
+    }
+
+    private function documents(string $key)
+    {
+        $model = $this->reportImport()->replyModel();
+
+        return ResponseEvidence::of((new $model)->getTable())->where('report_key', $key);
     }
 }

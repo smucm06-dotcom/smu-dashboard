@@ -17,8 +17,8 @@ use Throwable;
 // response file. It has the response file's own fields, under the file's own headings, and is saved the same
 // way as a row of that file (the initiative's AppendingResponseImport): matched by EMIS code and the SMU
 // report date, so submitting again for the same report updates the reply rather than adding a second one.
-// The school is picked from the page's school list, which fills in its district and name. Photos can be
-// attached (DepartmentResponseImage).
+// The school is picked from the page's school list, which fills in its district and name. Evidence PDFs are
+// attached (ResponseEvidence); photos sent before PDFs replaced them (DepartmentResponseImage) stay with their reply.
 //
 // Each initiative that takes replies this way has a small form naming its response import and its school list,
 // listed in config/response_forms.php.
@@ -202,10 +202,19 @@ abstract class ResponseForm
             ->count();
     }
 
-    // Saves the reply with its photos, adding it or updating the one already saved for the same school and
+    // How many evidence PDFs the reply to this school's report already has, so the form can't go past
+    // ResponseEvidence::MAX_FILES.
+    public function documentCount(string $emis, ?string $reportDate): int
+    {
+        $reply = $reportDate === null ? null : $this->savedReply($emis, $reportDate);
+
+        return $reply === null ? 0 : ResponseEvidence::of($this->replyTable())->where('response_id', $reply->id)->count();
+    }
+
+    // Saves the reply with its evidence PDFs, adding it or updating the one already saved for the same school and
     // SMU report, all or nothing. $values: the checked fields by column (dates as Y-m-d). Returns
-    // ['added' => bool, 'school' => [...], 'images' => count].
-    public function save(Initiative $initiative, array $values, array $images, User $user): array
+    // ['added' => bool, 'school' => [...], 'documents' => count].
+    public function save(Initiative $initiative, array $values, array $documents, User $user): array
     {
         $import = $this->import();
         $model = $import->replyModel();
@@ -237,7 +246,7 @@ abstract class ResponseForm
         }
 
         try {
-            $added = DB::transaction(function () use ($initiative, $model, $dateColumn, $import, $row, $images, $user, $writer, &$stored, &$file) {
+            $added = DB::transaction(function () use ($initiative, $model, $dateColumn, $import, $row, $documents, $user, $writer, &$stored, &$file) {
                 $table = $model::query()->toBase();
                 $now = now();
                 $reply = $this->savedReply($row['emis_code'], $row[$dateColumn]);
@@ -251,28 +260,12 @@ abstract class ResponseForm
                     (clone $table)->where('id', $id)->update($row + ['updated_at' => $now]);
                 }
 
-                $position = (int) DepartmentResponseImage::query()
-                    ->where('response_table', $this->replyTable())
-                    ->where('response_id', $id)
-                    ->max('position');
+                ResponseEvidence::add($initiative, $this->replyTable(), $id, null, $documents, $user, $stored);
 
-                foreach ($images as $image) {
-                    $path = ResponseImageFile::store($image, DepartmentResponseImage::FOLDER.'/'.$initiative->id);
-                    $stored[] = $path;
-
-                    DepartmentResponseImage::create([
-                        'initiative_id' => $initiative->id,
-                        'response_table' => $this->replyTable(),
-                        'response_id' => $id,
-                        'stored_path' => $path,
-                        'original_name' => mb_substr($image->getClientOriginalName(), 0, 255),
-                        'size' => Storage::disk('local')->size($path),
-                        'position' => ++$position,
-                        'uploaded_by' => $user->id,
-                    ]);
-                }
-
-                // The reply also goes into the department's latest response file, with links to all its photos.
+                // The reply also goes into the department's latest response file, with links to all its evidence
+                // PDFs, and to the photos it was sent with before PDFs replaced them.
+                $documentUrls = ResponseEvidence::urls($initiative, ResponseEvidence::of($this->replyTable())
+                    ->where('response_id', $id)->orderBy('position')->orderBy('id')->pluck('id'));
                 $urls = DepartmentResponseImage::query()
                     ->where('response_table', $this->replyTable())
                     ->where('response_id', $id)
@@ -282,7 +275,7 @@ abstract class ResponseForm
                     ->map(fn ($imageId) => route('initiatives.responses.image', [$initiative, $imageId]))
                     ->all();
 
-                $file = $writer->write($initiative, $this, (clone $table)->where('id', $id)->first(), $urls, $user);
+                $file = $writer->write($initiative, $this, (clone $table)->where('id', $id)->first(), $urls, $user, $documentUrls);
                 (clone $table)->where('id', $id)->update(['initiative_file_id' => $file->id]);
 
                 if ($this->syncsWithFile()) {
@@ -300,7 +293,7 @@ abstract class ResponseForm
             $lock->release();
         }
 
-        return ['added' => $added, 'school' => $school, 'images' => count($images), 'file' => $file->original_name];
+        return ['added' => $added, 'school' => $school, 'documents' => count($documents), 'file' => $file->original_name];
     }
 
     // The reply saved for this school's report, or one saved before its date was filled in, as an uploaded

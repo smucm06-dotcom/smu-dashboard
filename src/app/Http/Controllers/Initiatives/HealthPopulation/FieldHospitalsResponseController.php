@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Initiatives\HealthPopulation;
 use App\Http\Controllers\Controller;
 use App\Models\Initiative;
 use App\Support\Responses\Forms\FieldHospitalsResponseForm;
+use App\Support\Responses\Forms\ResponseEvidence;
 use App\Support\Responses\Forms\ResponseForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -40,9 +41,7 @@ class FieldHospitalsResponseController extends Controller
             // Excel reads text starting with "=" as a formula, so such a reply would come back blank from the file.
             'department_response' => ['required', 'string', 'max:60000', 'not_regex:/^\s*=/'],
             'action_status' => ['required', 'string', Rule::in(FieldHospitalsResponseForm::STATUSES)],
-            'images' => ['required', 'array', 'min:1', 'max:'.ResponseForm::MAX_IMAGES],
-            'images.*' => ['file', 'extensions:'.implode(',', ResponseForm::IMAGE_TYPES), 'mimes:'.implode(',', ResponseForm::IMAGE_TYPES), 'max:'.ResponseForm::MAX_IMAGE_KB],
-        ], [
+        ] + ResponseEvidence::rules(), [
             'district.required' => 'Choose the district.',
             'district.in' => 'Choose the district from the list.',
             'visit.required' => 'Choose the visit report you are replying to.',
@@ -52,15 +51,7 @@ class FieldHospitalsResponseController extends Controller
             'department_response.max' => 'The department response must be 60,000 characters or fewer.',
             'action_status.required' => 'Choose the action status.',
             'action_status.in' => 'Choose the action status from the list.',
-            'images.required' => 'Attach at least one photo as evidence.',
-            'images.min' => 'Attach at least one photo as evidence.',
-            'images.max' => 'Attach at most '.ResponseForm::MAX_IMAGES.' photos.',
-            'images.*.max' => 'Each photo must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-            'images.*.extensions' => 'Photos must be JPG or PNG files.',
-            'images.*.mimes' => 'Photos must be JPG or PNG files.',
-            'images.*.file' => 'A photo could not be uploaded. Choose it again.',
-            'images.*.uploaded' => 'A photo could not be uploaded. Each must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-        ]);
+        ] + ResponseEvidence::messages());
 
         $validator->after(function ($validator) use ($form, $request) {
             if ($validator->errors()->hasAny(['district', 'visit'])) {
@@ -75,12 +66,10 @@ class FieldHospitalsResponseController extends Controller
                 return;
             }
 
-            $already = $form->photoCount((int) $reply->id);
-            $adding = count($request->file('images', []));
+            $tooMany = ResponseEvidence::tooMany($form->pdfCount((int) $reply->id), count($request->file(ResponseEvidence::FIELD, [])));
 
-            if ($already + $adding > ResponseForm::MAX_IMAGES) {
-                $validator->errors()->add('images', 'This reply already has '.$already.' photo'.($already === 1 ? '' : 's')
-                    .'. A reply can have at most '.ResponseForm::MAX_IMAGES.', so attach at most '.max(0, ResponseForm::MAX_IMAGES - $already).' more.');
+            if ($tooMany !== null) {
+                $validator->errors()->add(ResponseEvidence::FIELD, $tooMany);
             }
         });
 
@@ -96,7 +85,7 @@ class FieldHospitalsResponseController extends Controller
                 $values['visit'],
                 trim($values['department_response']),
                 $values['action_status'],
-                $request->file('images', []),
+                $request->file(ResponseEvidence::FIELD, []),
                 $request->user()
             );
         } catch (Throwable $e) {
@@ -114,7 +103,7 @@ class FieldHospitalsResponseController extends Controller
         }
 
         $reply = $result['reply'];
-        $photos = ', with '.$result['images'].' photo'.($result['images'] === 1 ? '' : 's');
+        $photos = ResponseEvidence::withCount($result['documents']);
 
         $request->session()->flash('initiativeFileSaved',
             'Reply saved for the '.$reply->district.' field hospital visit of '.date('j M Y', strtotime((string) $reply->visit_timestamp)).$photos
@@ -130,7 +119,7 @@ class FieldHospitalsResponseController extends Controller
             return response()->json(['errors' => $errors], 422);
         }
 
-        return redirect()->to($page)->withErrors($errors, 'fhResponseForm')->withInput($request->except('images'));
+        return redirect()->to($page)->withErrors($errors, 'fhResponseForm')->withInput($request->except(ResponseEvidence::FIELD));
     }
 
     private function form(Initiative $initiative): FieldHospitalsResponseForm

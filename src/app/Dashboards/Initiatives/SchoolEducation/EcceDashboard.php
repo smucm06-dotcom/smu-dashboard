@@ -8,6 +8,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\EcceResponse;
 use App\Models\Initiatives\SchoolEducation\EcceSchool;
 use App\Models\Initiatives\SchoolEducation\EcceVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 
 // Joins the department file, our visits and the department's response, one entry per school, in the shape the
@@ -59,6 +60,10 @@ class EcceDashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new EcceResponse)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -282,6 +287,7 @@ class EcceDashboard
         // Photos submitted with a report on the page belong to the report: its school and SMU report date.
         $imagesOf = $this->images()->whereNotNull('report_key')->orderBy('position')->orderBy('id')->toBase()->get(['id', 'report_key'])
             ->groupBy('report_key')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new EcceResponse)->getTable(), 'report_key');
 
         $responses = [];
 
@@ -304,6 +310,11 @@ class EcceDashboard
                 'x' => $reply,
                 // Photos submitted with the report's reply, by id (see initiatives.responses.image).
                 'im' => $imagesOf[$import->keyOfReport(
+                    ['source_sr' => $row->source_sr, 'district' => $row->district, 'emis_code' => $row->emis_code],
+                    $reported
+                )] ?? [],
+                // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+                'pd' => $pdfsOf[$import->keyOfReport(
                     ['source_sr' => $row->source_sr, 'district' => $row->district, 'emis_code' => $row->emis_code],
                     $reported
                 )] ?? [],

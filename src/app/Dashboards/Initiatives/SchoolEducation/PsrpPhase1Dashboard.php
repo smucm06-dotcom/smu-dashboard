@@ -7,6 +7,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1Response;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase1School;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,6 +21,9 @@ class PsrpPhase1Dashboard
 
     // Photos of each reply, by the reply's id: [reply id => [photo id, …]]. Filled by data().
     private array $imagesOf = [];
+
+    // Evidence PDFs submitted with replies, by reply id (see initiatives.responses.evidence).
+    private array $pdfsOf = [];
 
     // Changes whenever any of the three sources change.
     public function version(): string
@@ -36,6 +40,10 @@ class PsrpPhase1Dashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new PsrpPhase1Response)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -48,6 +56,7 @@ class PsrpPhase1Dashboard
         $replies = PsrpPhase1Response::query()->toBase()->whereRaw("TRIM(response) <> ''")->orderBy('id')->get()->groupBy('emis_code');
         $this->imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
             ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $this->pdfsOf = ResponseEvidence::idsBy((new PsrpPhase1Response)->getTable(), 'response_id');
 
         $schools = [];
 
@@ -203,6 +212,8 @@ class PsrpPhase1Dashboard
             'sed' => $main['sed'],
             // Its photos, by id (see initiatives.responses.image).
             'im' => $this->imagesOf[$main['row']->id] ?? [],
+            // Its evidence PDFs, by id.
+            'pd' => $this->pdfsOf[$main['row']->id] ?? [],
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Models\Initiatives\SchoolEducation\SpokenEnglishResponse;
 use App\Models\Initiatives\SchoolEducation\SpokenEnglishSchool;
 use App\Models\Initiatives\SchoolEducation\SpokenEnglishVisit;
 use App\Support\Responses\Forms\SpokenEnglishResponseForm;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -52,6 +53,8 @@ class SpokenEnglishDashboard
 
         // Photos submitted with replies (Submit response).
         $parts[] = json_encode($this->images()->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
+        // Evidence PDFs submitted with replies.
+        $parts[] = json_encode(ResponseEvidence::of((new SpokenEnglishResponse)->getTable())->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
 
         return md5(implode('|', $parts));
     }
@@ -197,6 +200,7 @@ class SpokenEnglishDashboard
         // The department's response, issue by issue, in the sheet's order.
         $imagesOf = $this->images()->whereNotNull('report_key')->orderBy('position')->orderBy('id')->toBase()->get(['id', 'report_key'])
             ->groupBy('report_key')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new SpokenEnglishResponse)->getTable(), 'report_key');
         $nomatch = [];
         $topics = [];
         $reports = [];
@@ -226,6 +230,8 @@ class SpokenEnglishDashboard
                 'dd' => self::date($row->department_response_date),
                 // Photos submitted with the report's reply, by id (see initiatives.responses.image).
                 'im' => $index === null ? [] : ($imagesOf[SpokenEnglishResponseForm::keyOf((string) $schools[$index]['k'], $reported)] ?? []),
+                // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+                'pd' => $index === null ? [] : ($pdfsOf[SpokenEnglishResponseForm::keyOf((string) $schools[$index]['k'], $reported)] ?? []),
             ];
 
             if ($index !== null) {

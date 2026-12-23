@@ -40,9 +40,9 @@ class ResponseFileWriter
     // The latest file as it was opened, as an upload reads it; null when there was none.
     protected ?array $opened = null;
 
-    // $reply is the saved reply's row; $imageUrls its photos' links, in order. Returns the file written to.
-    // Call it inside the reply's transaction; if that fails afterwards, call restore().
-    public function write(Initiative $initiative, ResponseForm $form, object $reply, array $imageUrls, User $user): InitiativeFile
+    // $reply is the saved reply's row; $imageUrls its photos' links and $documentUrls its evidence PDFs' links, in
+    // order. Returns the file written to. Call it inside the reply's transaction; if that fails afterwards, call restore().
+    public function write(Initiative $initiative, ResponseForm $form, object $reply, array $imageUrls, User $user, array $documentUrls = []): InitiativeFile
     {
         $import = $form->import();
         $fields = $import->columnDefinitions();
@@ -87,6 +87,9 @@ class ResponseFileWriter
                 $cell->getHyperlink()->setUrl($url);
             }
         }
+
+        // Evidence PDF columns for its PDFs, the same way.
+        $this->putDocumentLinks($sheet, $headingRow, [$row], $documentUrls, $lastHeadingColumn, $csv);
 
         $this->growFilters($sheet, $lastRow, $row);
 
@@ -343,6 +346,55 @@ class ResponseFileWriter
         }
 
         return [$images, $last];
+    }
+
+    // The evidence PDFs' link columns: [PDF number => sheet column number] for "Evidence PDF 1", "Evidence PDF 2", …
+    protected function documentColumns(Worksheet $sheet, int $headingRow): array
+    {
+        $documents = [];
+        $pattern = '/^'.preg_quote(strtolower(ResponseEvidence::HEADING), '/').' (\d+)$/';
+
+        // Only the cells that are there, as in imageColumns().
+        $cells = $sheet->getRowIterator($headingRow, $headingRow)->current()->getCellIterator();
+        $cells->setIterateOnlyExistingCells(true);
+
+        foreach ($cells as $cell) {
+            if (preg_match($pattern, $this->normalize((string) $cell->getValue()), $match) === 1) {
+                $documents[(int) $match[1]] = Coordinate::columnIndexFromString($cell->getColumn());
+            }
+        }
+
+        return $documents;
+    }
+
+    // Writes the evidence PDFs' links on the given rows, in Evidence PDF 1, Evidence PDF 2, … columns, adding a
+    // column after the last heading when the sheet has none for a PDF yet. Returns the last heading column.
+    protected function putDocumentLinks(Worksheet $sheet, int $headingRow, array $rows, array $urls, int $lastHeadingColumn, bool $csv): int
+    {
+        $documentColumns = $this->documentColumns($sheet, $headingRow);
+
+        foreach (array_values($urls) as $index => $url) {
+            $number = $index + 1;
+
+            if (! isset($documentColumns[$number])) {
+                $documentColumns[$number] = $lastHeadingColumn = $lastHeadingColumn + 1;
+                $heading = $sheet->getCell([$documentColumns[$number], $headingRow]);
+                $heading->setValueExplicit(ResponseEvidence::HEADING.' '.$number, DataType::TYPE_STRING);
+                $sheet->duplicateStyle($sheet->getStyle([$documentColumns[$number] - 1, $headingRow]), $heading->getCoordinate());
+                $sheet->getColumnDimensionByColumn($documentColumns[$number])->setWidth(40);
+            }
+
+            foreach ($rows as $row) {
+                $cell = $sheet->getCell([$documentColumns[$number], $row]);
+                $cell->setValueExplicit($url, DataType::TYPE_STRING);
+
+                if (! $csv) {
+                    $cell->getHyperlink()->setUrl($url);
+                }
+            }
+        }
+
+        return $lastHeadingColumn;
     }
 
     // The last row with anything in the response's columns (Excel often counts empty, formatted rows too).

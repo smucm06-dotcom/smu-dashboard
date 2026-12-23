@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Users who are not admins are SMU users (SMU staff) or department users (the department's own staff), each
@@ -22,6 +23,7 @@ use Tests\TestCase;
 //   file and PDF letters, and doesn't see the visit files or the department list.
 class UserTypesAccessTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private Initiative $initiative;
@@ -238,7 +240,7 @@ class UserTypesAccessTest extends TestCase
             'responded_at' => '2026-11-20',
             'sent_remarks' => 'Washrooms dirty',
             'response' => 'Washrooms cleaned.',
-            'images' => [UploadedFile::fake()->image('evidence.jpg')],
+            'evidence' => [$this->pdf()],
         ], $changes);
     }
 }

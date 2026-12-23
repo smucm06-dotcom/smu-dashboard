@@ -6,6 +6,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\SchoolMealResponse;
 use App\Models\Initiatives\SchoolEducation\SchoolMealSchool;
 use App\Models\Initiatives\SchoolEducation\SchoolMealVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 
 // Joins the department file, our visits and the department's response, one entry per school,
@@ -48,6 +49,10 @@ class SchoolMealDashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new SchoolMealResponse)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -267,6 +272,7 @@ class SchoolMealDashboard
         $blocks = [];
         $imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
             ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new SchoolMealResponse)->getTable(), 'response_id');
 
         foreach ($rows as $row) {
             // Rows saved before the sheet's merged observations were recorded have none.
@@ -298,6 +304,8 @@ class SchoolMealDashboard
                 'it' => SchoolMealReplyClassifier::items($row->smu_observation, $responses === [] ? null : implode(' ', $responses)),
                 // Photos submitted with this school's reply, by id (see initiatives.responses.image).
                 'im' => $imagesOf[$row->id] ?? [],
+                // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+                'pd' => $pdfsOf[$row->id] ?? [],
             ];
 
             $others = array_values(array_filter(

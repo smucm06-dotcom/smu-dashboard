@@ -213,6 +213,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/responses/images/{image}', [DepartmentResponseController::class, 'image'])
                 ->name('initiatives.responses.image');
 
+            Route::get('/responses/evidence/{document}', [DepartmentResponseController::class, 'evidence'])
+                ->name('initiatives.responses.evidence');
+
             Route::post('/responses', [DepartmentResponseController::class, 'store'])
                 ->middleware('can:submitResponse,initiative')
                 ->name('initiatives.responses.store');

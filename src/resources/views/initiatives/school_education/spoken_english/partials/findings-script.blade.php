@@ -18,10 +18,18 @@
     }).join('') + '</span>';
   }
   // The photos of a set of response rows, each once (every row of a report carries the report's photos).
-  function photosOf(rows) {
+  function photosOf(rows, field) {
     var seen = {}, ids = [];
-    rows.forEach(function (r) { (r.im || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
+    rows.forEach(function (r) { (r[field || 'im'] || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
     return ids;
+  }
+  // A reply's evidence PDFs, submitted with it on the page: links that open the PDF in a new tab.
+  function replyPdfs(ids) {
+    if (!ids || !ids.length) return '';
+    return '<small>Evidence (PDF)</small><span class="resp-pdfs">' + ids.map(function (id, i) {
+      var url = esc(page.dataset.evidenceUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener">Evidence PDF ' + (i + 1) + '</a>';
+    }).join('') + '</span>';
   }
 
   var ALL = [], NM = [], META = { topics: {}, firms: {}, kinds: {}, reports: [] }, TL = {}, FIRMS = {}, TOPICS = [], loaded = false;
@@ -363,7 +371,7 @@
         '<tr><td>Average English score</td><td>' + (v.sc === null ? nn(null) : '<span class="' + (v.sc < SCL ? 'bad' : 'ok') + '">' + v.sc + ' out of 10</span>') + '</td></tr>' +
         '<tr><td>Training sessions completed</td><td>' + nn(v.ss) + '</td></tr></tbody></table></div>';
     } else h += '<p class="note">No SMU visit is on file for this school' + (s.av.length ? ' in the dates chosen' : ' yet') + '.</p>';
-    if (s.r.length) h += '<div class="p-sec"><h3>Issues SMU reported and the department\'s response</h3><div class="rep">' + s.r.map(respBody).join('') + replyImages(photosOf(s.r)) + '</div></div>';
+    if (s.r.length) h += '<div class="p-sec"><h3>Issues SMU reported and the department\'s response</h3><div class="rep">' + s.r.map(respBody).join('') + replyImages(photosOf(s.r)) + replyPdfs(photosOf(s.r, 'pd')) + '</div></div>';
     var panel = $('panel');
     panel.innerHTML = h; panel.scrollTop = 0;
     markCut(panel);

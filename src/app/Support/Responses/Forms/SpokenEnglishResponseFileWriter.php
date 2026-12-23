@@ -23,7 +23,7 @@ class SpokenEnglishResponseFileWriter extends ResponseFileWriter
     // $findings: [[column => value], …] every finding of the report written, each with its record_id; $changed:
     // [column, …] the columns to write into a finding already in the sheet. Call it inside the reply's transaction;
     // if that fails afterwards, call restore().
-    public function writeFindings(Initiative $initiative, SpokenEnglishResponseForm $form, array $findings, array $changed, array $imageUrls, User $user): InitiativeFile
+    public function writeFindings(Initiative $initiative, SpokenEnglishResponseForm $form, array $findings, array $changed, array $imageUrls, User $user, array $documentUrls = []): InitiativeFile
     {
         $import = $form->findingImport();
         $fields = $import->columnDefinitions();
@@ -94,6 +94,9 @@ class SpokenEnglishResponseFileWriter extends ResponseFileWriter
                 }
             }
         }
+
+        // Its evidence PDFs' links, on each of its findings' rows like the photos.
+        $this->putDocumentLinks($sheet, $headingRow, $rows, $documentUrls, $lastHeadingColumn, $csv);
 
         $this->growFilters($sheet, $lastRow, $end);
 

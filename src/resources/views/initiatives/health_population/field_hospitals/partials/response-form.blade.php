@@ -1,13 +1,13 @@
 @php
     // The Submit response button and window (department users): the department picks the district and the visit
     // report it is replying to, reads SMU's observation, and writes its response with the action status and at least
-    // one photo (FieldHospitalsResponseForm). The upload buttons' script opens and closes the window like theirs.
+    // one evidence PDF (FieldHospitalsResponseForm). The upload buttons' script opens and closes the window like theirs.
     $fhForm = \App\Support\Responses\Forms\ResponseForm::for($initiative);
     $fhCanSubmit = $fhForm instanceof \App\Support\Responses\Forms\FieldHospitalsResponseForm
         && (auth()->user()?->can('submitResponse', $initiative) ?? false);
     $fhBag = $errors->getBag('fhResponseForm');
-    $fhMax = \App\Support\Responses\Forms\ResponseForm::MAX_IMAGES;
-    $fhMaxKb = \App\Support\Responses\Forms\ResponseForm::MAX_IMAGE_KB;
+    $fhMax = \App\Support\Responses\Forms\ResponseEvidence::MAX_FILES;
+    $fhMaxKb = \App\Support\Responses\Forms\ResponseEvidence::MAX_KB;
 @endphp
 
 {{-- Also styles the reply photos shown on the page, for everyone. --}}
@@ -23,7 +23,7 @@
         <div class="ifile-dialog-header">
             <div>
                 <h4 id="fhResponseTitle">Submit department response</h4>
-                <p>Choose the SMU visit report you are replying to, then write the response as it would be written on the response sheet. Every field and at least one photo are needed.</p>
+                <p>Choose the SMU visit report you are replying to, then write the response as it would be written on the response sheet. Every field and at least one evidence PDF are needed.</p>
             </div>
             <button type="button" class="ifile-dialog-close" data-file-dialog-close aria-label="Close">
                 <i data-lucide="x" aria-hidden="true"></i>
@@ -37,7 +37,7 @@
             action="{{ route('initiatives.field-hospitals.responses.store', $initiative) }}"
             enctype="multipart/form-data"
             data-reports-url="{{ route('initiatives.field-hospitals.responses.reports', $initiative) }}"
-            data-max-images="{{ $fhMax }}"
+            data-max-files="{{ $fhMax }}"
             data-max-kb="{{ $fhMaxKb }}"
             data-old-visit="{{ old('visit') }}"
         >
@@ -104,23 +104,24 @@
                 </div>
             </div>
 
-            {{-- Photos: chosen in one go or a few at a time, each shown with a Remove button. At least one. --}}
+            {{-- Evidence PDFs (photos, statements or explanations): chosen in one go or a few at a time, each shown with a
+                 Remove button. At least one. --}}
             <div class="rform-field">
-                <span class="ifile-label">Photos (evidence, at least one)</span>
-                <label class="rform-drop" for="fhImages">
-                    <i data-lucide="image-plus" aria-hidden="true"></i>
-                    <span>Choose photos</span>
-                    <small>Up to {{ $fhMax }}, JPG or PNG, {{ $fhMaxKb / 1024 }} MB each. Large photos are made smaller when saved.</small>
+                <span class="ifile-label">Evidence PDF (at least one)</span>
+                <label class="rform-drop" for="fhEvidence">
+                    <i data-lucide="file-plus" aria-hidden="true"></i>
+                    <span>Choose PDF files</span>
+                    <small>Up to {{ $fhMax }} PDFs, {{ $fhMaxKb / 1024 }} MB each. A PDF can hold photos, a statement or an explanation.</small>
                 </label>
-                <input class="ifile-sr-only" id="fhImages" type="file" name="images[]" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple data-images>
-                <p class="rform-err" data-images-error role="alert" hidden></p>
-                <ul class="rform-thumbs" data-images-list></ul>
-                <p class="rform-err" data-error-for="images" @unless ($fhBag->has('images') || $fhBag->has('images.*')) hidden @endunless>{{ $fhBag->first('images') ?: $fhBag->first('images.*') }}</p>
+                <input class="ifile-sr-only" id="fhEvidence" type="file" name="evidence[]" accept=".pdf,application/pdf" multiple data-evidence>
+                <p class="rform-err" data-evidence-error role="alert" hidden></p>
+                <ul class="rform-files" data-evidence-list></ul>
+                <p class="rform-err" data-error-for="evidence" @unless ($fhBag->has('evidence') || $fhBag->has('evidence.*')) hidden @endunless>{{ $fhBag->first('evidence') ?: $fhBag->first('evidence.*') }}</p>
             </div>
 
             <ul class="ifile-notes">
-                <li>Only visit reports already in the department's response file can be answered. Submitting again for the same visit updates its reply; new photos are added to it.</li>
-                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, on the visit's own row, with links to its photos in Image 1, Image 2, … columns.</li>
+                <li>Only visit reports already in the department's response file can be answered. Submitting again for the same visit updates its reply; new PDFs are added to it.</li>
+                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, on the visit's own row, with links to its evidence PDFs in Evidence PDF 1, Evidence PDF 2, … columns.</li>
             </ul>
 
             <div class="ifile-actions">
@@ -181,7 +182,7 @@
                 fill('m', chosen.m);
                 const saved = report.querySelector('[data-fh-saved]');
                 saved.hidden = ! chosen.x && ! chosen.s;
-                fill('saved', [chosen.s, chosen.x].filter(Boolean).join(': ') + (chosen.ph ? ' (' + chosen.ph + ' photo' + (chosen.ph === 1 ? '' : 's') + ')' : ''));
+                fill('saved', [chosen.s, chosen.x].filter(Boolean).join(': ') + ([chosen.pd ? chosen.pd + ' PDF' + (chosen.pd === 1 ? '' : 's') : '', chosen.ph ? chosen.ph + ' photo' + (chosen.ph === 1 ? '' : 's') : ''].filter(Boolean).join(', ').replace(/^(.+)$/, ' ($1)')));
 
                 if (chosen.x && response.value.trim() === '') response.value = chosen.x;
                 if (chosen.s && status.value === '' && Array.from(status.options).some(function (o) { return o.value === chosen.s; })) status.value = chosen.s;
@@ -228,13 +229,17 @@
                 loadReports(form.dataset.oldVisit);
             }
 
-            // Photos are kept in a list that more can be added to, each with a Remove button.
-            const picker = form.querySelector('[data-images]');
-            const list = form.querySelector('[data-images-list]');
-            const imageError = form.querySelector('[data-images-error]');
-            const maxImages = Number(form.dataset.maxImages);
+            // Evidence PDFs are kept in a list that more can be added to, each with a Remove button.
+            const picker = form.querySelector('[data-evidence]');
+            const list = form.querySelector('[data-evidence-list]');
+            const fileError = form.querySelector('[data-evidence-error]');
+            const maxFiles = Number(form.dataset.maxFiles);
             const maxBytes = Number(form.dataset.maxKb) * 1024;
             let chosen = [];
+
+            function sizeOf(bytes) {
+                return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+            }
 
             function sync() {
                 const transfer = new DataTransfer();
@@ -244,10 +249,11 @@
                 list.replaceChildren();
                 chosen.forEach(function (file, index) {
                     const item = document.createElement('li');
-                    const img = document.createElement('img');
-                    img.src = URL.createObjectURL(file);
-                    img.alt = file.name;
-                    img.onload = function () { URL.revokeObjectURL(img.src); };
+                    const name = document.createElement('span');
+                    name.textContent = file.name;
+                    name.title = file.name;
+                    const size = document.createElement('small');
+                    size.textContent = sizeOf(file.size);
                     const remove = document.createElement('button');
                     remove.type = 'button';
                     remove.textContent = 'Remove';
@@ -256,9 +262,7 @@
                         chosen.splice(index, 1);
                         sync();
                     });
-                    const name = document.createElement('small');
-                    name.textContent = file.name;
-                    item.append(img, remove, name);
+                    item.append(name, size, remove);
                     list.append(item);
                 });
             }
@@ -267,19 +271,19 @@
                 const refused = [];
 
                 Array.from(picker.files).forEach(function (file) {
-                    if (! /\.(jpe?g|png)$/i.test(file.name)) {
-                        refused.push(file.name + ' is not a JPG or PNG photo');
+                    if (! /\.pdf$/i.test(file.name)) {
+                        refused.push(file.name + ' is not a PDF file');
                     } else if (file.size > maxBytes) {
                         refused.push(file.name + ' is larger than ' + (maxBytes / 1048576) + ' MB');
-                    } else if (chosen.length >= maxImages) {
-                        refused.push(file.name + ' was not added: at most ' + maxImages + ' photos');
+                    } else if (chosen.length >= maxFiles) {
+                        refused.push(file.name + ' was not added: at most ' + maxFiles + ' PDFs');
                     } else if (! chosen.some(function (kept) { return kept.name === file.name && kept.size === file.size; })) {
                         chosen.push(file);
                     }
                 });
 
-                imageError.hidden = refused.length === 0;
-                imageError.textContent = refused.join('. ') + (refused.length ? '.' : '');
+                fileError.hidden = refused.length === 0;
+                fileError.textContent = refused.join('. ') + (refused.length ? '.' : '');
                 sync();
             });
 
@@ -302,7 +306,7 @@
                 });
             }
 
-            // errors: { field: [message, …] }, as Laravel sends them ("images.0" belongs to "images").
+            // errors: { field: [message, …] }, as Laravel sends them ("evidence.0" belongs to "evidence").
             function showErrors(errors) {
                 const messages = [];
 
@@ -354,7 +358,7 @@
                 else if (! visit.value) missing.visit = ['Choose the visit report you are replying to.'];
                 if (response.value.trim() === '') missing.department_response = ['Write the department response.'];
                 if (! status.value) missing.action_status = ['Choose the action status.'];
-                if (chosen.length === 0) missing.images = ['Attach at least one photo as evidence.'];
+                if (chosen.length === 0) missing.evidence = ['Attach at least one PDF as evidence.'];
 
                 if (Object.keys(missing).length > 0) {
                     showErrors(missing);
@@ -381,7 +385,7 @@
                             if (r.status === 422 && data && data.errors) {
                                 showErrors(data.errors);
                             } else if (r.status === 413) {
-                                showErrors({ form: ['The photos are too large to send together. Attach fewer or smaller photos.'] });
+                                showErrors({ form: ['The PDFs are too large to send together. Attach fewer or smaller PDFs.'] });
                             } else if (r.status === 419) {
                                 showErrors({ form: ['This page has been open too long. Reload the page, then submit again.'] });
                             } else if (r.status === 403) {

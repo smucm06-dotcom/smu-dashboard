@@ -23,7 +23,7 @@ class FieldHospitalResponseFileWriter extends ResponseFileWriter
     private const TIMESTAMP_FORMAT = 'yyyy-mm-dd hh:mm:ss';
 
     // Call it inside the reply's transaction; if that fails afterwards, call restore().
-    public function writeReply(Initiative $initiative, FieldHospitalsResponseForm $form, object $reply, array $imageUrls, User $user): InitiativeFile
+    public function writeReply(Initiative $initiative, FieldHospitalsResponseForm $form, object $reply, array $imageUrls, User $user, array $documentUrls = []): InitiativeFile
     {
         $fields = $form->import()->columnDefinitions();
         [$file, $book, $sheet, $headingRow, $columns, $extension, $csv] = $this->open($initiative, $form);
@@ -79,6 +79,9 @@ class FieldHospitalResponseFileWriter extends ResponseFileWriter
                 $cell->getHyperlink()->setUrl($url);
             }
         }
+
+        // Its evidence PDFs' links, on the same row.
+        $this->putDocumentLinks($sheet, $headingRow, [$row], $documentUrls, $lastHeadingColumn, $csv);
 
         $this->growFilters($sheet, $lastRow, $end);
 

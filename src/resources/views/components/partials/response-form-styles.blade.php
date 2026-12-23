@@ -148,6 +148,39 @@
 
             .rform-thumbs small { display: block; margin-top: 3px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+            /* The evidence PDFs chosen in the form: one line each, with its name, size and a Remove button. */
+            .rform-files {
+                display: grid;
+                gap: 6px;
+                margin: 10px 0 0;
+                padding: 0;
+                list-style: none;
+            }
+
+            .rform-files li {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 0;
+                padding: 7px 10px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+            }
+
+            .rform-files li > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+            .rform-files small { flex: 0 0 auto; color: var(--muted); font-size: 10.5px; }
+
+            .rform-files button {
+                flex: 0 0 auto;
+                padding: 2px 8px;
+                color: #fff;
+                font-size: 10.5px;
+                background: rgba(15, 23, 42, .7);
+                border: 0;
+                border-radius: 6px;
+            }
+
             @media (max-width: 560px) {
                 .rform-grid { grid-template-columns: minmax(0, 1fr); }
                 .rform-school { grid-template-columns: minmax(0, 1fr); }
@@ -171,6 +204,26 @@
                 border: 1px solid var(--border, #e2e8f0);
                 border-radius: 7px;
             }
+
+            /* A reply's evidence PDFs where the page shows the reply: links that open each PDF. */
+            .resp-pdfs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 8px;
+            }
+
+            .resp-pdfs a {
+                display: inline-block;
+                padding: 4px 10px;
+                font-size: 12px;
+                font-weight: 600;
+                text-decoration: none;
+                border: 1px solid var(--border, #e2e8f0);
+                border-radius: 7px;
+            }
+
+            .resp-pdfs a:hover, .resp-pdfs a:focus-visible { text-decoration: underline; }
         </style>
     @endpush
 @endonce

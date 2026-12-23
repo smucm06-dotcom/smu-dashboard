@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Submit response on the Special Education page: a reply to a whole SMU report on an institute, as the
@@ -23,6 +24,7 @@ use Tests\TestCase;
 // one issue with the department's response per row.
 class DepartmentResponseFormSpecialEducationTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const TABLE = 'special_education_institutes_responses';
@@ -85,7 +87,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
     public function test_a_new_report_starts_the_file_laid_out_like_the_sheet(): void
     {
         $this->submit()->assertSessionHas('initiativeFileSaved',
-            'Reply added for Govt. Special Education Centre Multan, EMIS 36130244: 2 issues, with 1 photo. It was added to the end of Special Education department response.xlsx.');
+            'Reply added for Govt. Special Education Centre Multan, EMIS 36130244: 2 issues, with 1 PDF. It was added to the end of Special Education department response.xlsx.');
 
         $rows = DB::table(self::TABLE)->orderBy('id')->get();
         $this->assertSame([['Washrooms not clean', 'Cleaning staff deployed.'], ['Free uniform not provided', 'Uniforms issued.']],
@@ -95,12 +97,12 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
 
         $sheet = $this->sheet();
         $this->assertEqualsCanonicalizing(['A2:A3', 'B2:B3', 'C2:C3'], array_keys($sheet->getMergeCells()));
-        $this->assertSame(['Image 1', route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::sole()])], [$sheet->getCell('H1')->getValue(), $sheet->getCell('H2')->getValue()]);
+        $this->assertSame(['Evidence PDF 1', route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::sole()])], [$sheet->getCell('H1')->getValue(), $sheet->getCell('H2')->getValue()]);
 
-        // The page shows the report with its photo.
+        // The page shows the report with its PDF.
         $data = $this->actingAs($this->department)->getJson(route('initiatives.special-education-institutes.data', $this->initiative))->assertOk()->json();
         $report = collect($data['schools'])->firstWhere('e', '36130244')['r'][0];
-        $this->assertSame([DepartmentResponseImage::sole()->id], $report['im']);
+        $this->assertSame([DepartmentResponseDocument::sole()->id], $report['pd']);
 
         // The same institute and date again is the report already in the sheet.
         $this->submit()->assertSessionHasErrorsIn('responseForm', ['reported_at' => 'A report of this date on this institute is already in the sheet. Choose it above to answer it.']);
@@ -124,7 +126,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
             ['issue' => 'Changed by hand', 'response' => 'Stipends released.'], ['response' => 'Fuel provided.'], ['response' => 'Two teachers posted.'],
             ['issue' => 'Bus driver post vacant', 'response' => 'Recruitment under way.'],
         ]])->assertSessionHas('initiativeFileSaved',
-            'Reply updated for Govt.Shadab School for MCC, D.G.Khan., EMIS 32130911: 4 issues, with 1 photo. Its rows were updated in Special Education Dept Response Sheet.xlsx.');
+            'Reply updated for Govt.Shadab School for MCC, D.G.Khan., EMIS 32130911: 4 issues, with 1 PDF. Its rows were updated in Special Education Dept Response Sheet.xlsx.');
 
         $sheet = $this->sheet();
         $this->assertEqualsCanonicalizing(['A1:G1', 'A3:A6', 'B3:B6', 'C3:C6', 'A7:A8', 'B7:B8', 'C7:C8'], array_keys($sheet->getMergeCells()));
@@ -133,7 +135,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
         $this->assertSame(['Stipends released.', 'Fuel provided.', 'Two teachers posted.', 'Recruitment under way.'], array_map(fn ($row) => $sheet->getCell('E'.$row)->getValue(), [3, 4, 5, 6]));
         $this->assertSame(['2025-04-17', '2025-04-17', '2026-12-01'], [$this->date($sheet, 'F3'), $this->date($sheet, 'F6'), $this->date($sheet, 'G6')]);
         $this->assertSame([2, 'Multan'], [(int) $sheet->getCell('A7')->getValue(), $sheet->getCell('B7')->getValue()]);
-        $this->assertSame(route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::sole()]), $sheet->getCell('H3')->getValue());
+        $this->assertSame(route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::sole()]), $sheet->getCell('H3')->getValue());
         $this->assertSame(6, $file->refresh()->row_count);
 
         $shadab = DB::table(self::TABLE)->where('emis_code', '32130911')->orderBy('id')->get();
@@ -141,7 +143,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
         $this->assertSame([$this->department->id], $shadab->pluck('submitted_by')->unique()->values()->all());
         $this->assertSame(2, DB::table(self::TABLE)->where('emis_code', '36130244')->count());
 
-        // The department's next upload can start from this file, and the photos stay with the report.
+        // The department's next upload can start from this file, and the PDFs stay with the report.
         $path = tempnam(sys_get_temp_dir(), 'resp');
         file_put_contents($path, Storage::disk('local')->get($file->stored_path));
         $this->actingAs($this->admin)->post(route('initiatives.files.store', $this->initiative), [
@@ -163,14 +165,21 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
         @unlink($changed);
 
         $data = $this->actingAs($this->department)->getJson(route('initiatives.special-education-institutes.data', $this->initiative))->assertOk()->json();
-        $this->assertSame([DepartmentResponseImage::sole()->id], collect($data['schools'])->firstWhere('e', '32130911')['r'][0]['im']);
+        $this->assertSame([DepartmentResponseDocument::sole()->id], collect($data['schools'])->firstWhere('e', '32130911')['r'][0]['pd']);
 
-        // Answering again adds photos to the report's photos.
+        // Answering again adds PDFs to the report's PDFs; a photo it was sent with before PDFs replaced them stays linked.
+        $photo = $this->oldPhoto($this->initiative->id, (new \App\Models\Initiatives\SpecialEducation\SpecialEducationResponse)->getTable(), (int) DepartmentResponseDocument::sole()->response_id, $this->reportKey('32130911'));
         $this->submit(['emis_code' => '32130911', 'report' => $this->reportKey('32130911'), 'items' => [
             ['response' => 'a'], ['response' => 'b'], ['response' => 'c'], ['response' => 'd'],
         ]])->assertSessionHas('initiativeFileSaved');
-        $this->assertSame(['Image 1', 'Image 2'], [$this->sheet()->getCell('H2')->getValue(), $this->sheet()->getCell('I2')->getValue()]);
-        $this->assertSame(2, DepartmentResponseImage::count());
+        $sheet = $this->sheet();
+        $this->assertSame(['Evidence PDF 1', 'Image 1', 'Evidence PDF 2'], [$sheet->getCell('H2')->getValue(), $sheet->getCell('I2')->getValue(), $sheet->getCell('J2')->getValue()]);
+        $this->assertSame(route('initiatives.responses.image', [$this->initiative, $photo]), $sheet->getCell('I3')->getValue());
+        $this->assertSame(route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::orderByDesc('id')->first()]), $sheet->getCell('J3')->getValue());
+        $this->assertSame(2, DepartmentResponseDocument::count());
+        $this->assertSame([$this->reportKey('32130911')], DepartmentResponseDocument::pluck('report_key')->unique()->values()->all());
+        $report = collect($this->actingAs($this->department)->getJson(route('initiatives.special-education-institutes.data', $this->initiative))->json('schools'))->firstWhere('e', '32130911')['r'][0];
+        $this->assertSame([[$photo->id], DepartmentResponseDocument::orderBy('position')->pluck('id')->all()], [$report['im'], $report['pd']]);
     }
 
     public function test_only_users_of_special_education_submit_here(): void
@@ -198,7 +207,7 @@ class DepartmentResponseFormSpecialEducationTest extends TestCase
                 ['issue' => 'Washrooms not clean', 'response' => 'Cleaning staff deployed.'],
                 ['issue' => 'Free uniform not provided', 'response' => 'Uniforms issued.'],
             ],
-            'images' => [UploadedFile::fake()->image('evidence.jpg')],
+            'evidence' => [$this->pdf()],
         ], $changes === [] ? ['responded_at' => '2026-11-20'] : $changes);
     }
 

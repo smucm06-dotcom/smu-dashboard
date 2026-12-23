@@ -63,7 +63,7 @@ class FieldHospitalsResponseForm extends ResponseForm
         return null;
     }
 
-    public function save(Initiative $initiative, array $values, array $images, User $user): array
+    public function save(Initiative $initiative, array $values, array $documents, User $user): array
     {
         throw new RuntimeException('Field Hospitals replies are submitted with their own form.');
     }
@@ -107,8 +107,13 @@ class FieldHospitalsResponseForm extends ResponseForm
             ->selectRaw('response_id, COUNT(*) AS n')
             ->groupBy('response_id')
             ->pluck('n', 'response_id');
+        $pdfs = ResponseEvidence::of((new FieldHospitalResponse)->getTable())->toBase()
+            ->whereIn('response_id', $rows->pluck('id'))
+            ->selectRaw('response_id, COUNT(*) AS n')
+            ->groupBy('response_id')
+            ->pluck('n', 'response_id');
 
-        return $rows->map(function ($row) use ($photos) {
+        return $rows->map(function ($row) use ($photos, $pdfs) {
             $status = self::shown($row->action_status) ?? '';
             // A reply counts once it is marked fully or partly actioned; the sheet writes "No Response" in both
             // columns until then.
@@ -126,6 +131,7 @@ class FieldHospitalsResponseForm extends ResponseForm
                 'x' => $answered ? self::shown($row->department_response) ?? '' : '',
                 's' => $answered ? $status : '',
                 'ph' => (int) ($photos[$row->id] ?? 0),
+                'pd' => (int) ($pdfs[$row->id] ?? 0),
             ];
         })->all();
     }
@@ -144,9 +150,14 @@ class FieldHospitalsResponseForm extends ResponseForm
             ->count();
     }
 
-    // Saves the reply with its photos and writes it into the latest response file, all or nothing. Returns
-    // ['reply' => the saved row, 'images' => count, 'file' => the file's name].
-    public function saveReply(Initiative $initiative, string $timestamp, string $response, string $status, array $images, User $user): array
+    public function pdfCount(int $replyId): int
+    {
+        return ResponseEvidence::of($this->replyTable())->where('response_id', $replyId)->count();
+    }
+
+    // Saves the reply with its evidence PDFs and writes it into the latest response file, all or nothing. Returns
+    // ['reply' => the saved row, 'documents' => count, 'file' => the file's name].
+    public function saveReply(Initiative $initiative, string $timestamp, string $response, string $status, array $documents, User $user): array
     {
         $writer = new FieldHospitalResponseFileWriter;
         $stored = [];
@@ -163,7 +174,7 @@ class FieldHospitalsResponseForm extends ResponseForm
         }
 
         try {
-            DB::transaction(function () use ($initiative, $timestamp, $response, $status, $images, $user, $writer, &$stored, &$file, &$saved) {
+            DB::transaction(function () use ($initiative, $timestamp, $response, $status, $documents, $user, $writer, &$stored, &$file, &$saved) {
                 $table = FieldHospitalResponse::query()->toBase();
                 $reply = $this->reply($timestamp) ?? throw new RuntimeException('Unknown visit report.');
 
@@ -174,28 +185,12 @@ class FieldHospitalsResponseForm extends ResponseForm
                     'updated_at' => now(),
                 ]);
 
-                $position = (int) DepartmentResponseImage::query()
-                    ->where('response_table', $this->replyTable())
-                    ->where('response_id', $reply->id)
-                    ->max('position');
+                ResponseEvidence::add($initiative, $this->replyTable(), (int) $reply->id, null, $documents, $user, $stored);
 
-                foreach ($images as $image) {
-                    $path = ResponseImageFile::store($image, DepartmentResponseImage::FOLDER.'/'.$initiative->id);
-                    $stored[] = $path;
-
-                    DepartmentResponseImage::create([
-                        'initiative_id' => $initiative->id,
-                        'response_table' => $this->replyTable(),
-                        'response_id' => $reply->id,
-                        'stored_path' => $path,
-                        'original_name' => mb_substr($image->getClientOriginalName(), 0, 255),
-                        'size' => Storage::disk('local')->size($path),
-                        'position' => ++$position,
-                        'uploaded_by' => $user->id,
-                    ]);
-                }
-
-                // The reply also goes into the department's latest response file, with links to all its photos.
+                // The reply also goes into the department's latest response file, with links to all its evidence
+                // PDFs, and to the photos it was sent with before PDFs replaced them.
+                $documentUrls = ResponseEvidence::urls($initiative, ResponseEvidence::of($this->replyTable())
+                    ->where('response_id', $reply->id)->orderBy('position')->orderBy('id')->pluck('id'));
                 $urls = DepartmentResponseImage::query()
                     ->where('response_table', $this->replyTable())
                     ->where('response_id', $reply->id)
@@ -206,7 +201,7 @@ class FieldHospitalsResponseForm extends ResponseForm
                     ->all();
 
                 $saved = (clone $table)->where('id', $reply->id)->first();
-                $file = $writer->writeReply($initiative, $this, $saved, $urls, $user);
+                $file = $writer->writeReply($initiative, $this, $saved, $urls, $user, $documentUrls);
                 (clone $table)->where('id', $reply->id)->update(['initiative_file_id' => $file->id]);
             });
         } catch (Throwable $e) {
@@ -218,7 +213,7 @@ class FieldHospitalsResponseForm extends ResponseForm
             $lock->release();
         }
 
-        return ['reply' => $saved, 'images' => count($images), 'file' => $file->original_name];
+        return ['reply' => $saved, 'documents' => count($documents), 'file' => $file->original_name];
     }
 
     // A value as written, or null when the cell is empty or says "Null", the files' word for an empty cell.

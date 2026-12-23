@@ -6,6 +6,7 @@ use App\Imports\Initiatives\HealthPopulation\FieldHospitalVisitImport;
 use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\HealthPopulation\FieldHospitalResponse;
 use App\Models\Initiatives\HealthPopulation\FieldHospitalVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Facades\Cache;
 
 // Joins our visits and the department's responses, one entry per district's field hospital, in the shape the Field
@@ -84,6 +85,8 @@ class FieldHospitalsDashboard
 
         // Photos submitted with replies (Submit response).
         $parts[] = json_encode($this->images()->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
+        // Evidence PDFs submitted with replies.
+        $parts[] = json_encode(ResponseEvidence::of((new FieldHospitalResponse)->getTable())->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
 
         return md5(implode('|', $parts));
     }
@@ -347,6 +350,8 @@ class FieldHospitalsDashboard
         foreach ($this->images()->orderBy('position')->orderBy('id')->get(['id', 'response_id']) as $image) {
             $photos[$image->response_id][] = $image->id;
         }
+        // And the evidence PDFs sent with it.
+        $pdfs = ResponseEvidence::idsBy((new FieldHospitalResponse)->getTable(), 'response_id');
 
         $replies = [];
 
@@ -364,6 +369,7 @@ class FieldHospitalsDashboard
                 'th' => $answered ? array_values(array_map(fn ($topic) => $topic[0], array_filter(self::TOPICS, fn ($topic) => preg_match($topic[2], $even) === 1))) : [],
                 'pen' => $answered && preg_match('/penalt/i', $response) === 1 ? 1 : 0,
                 'im' => $photos[$row->id] ?? [],
+                'pd' => $pdfs[$row->id] ?? [],
             ];
         }
 

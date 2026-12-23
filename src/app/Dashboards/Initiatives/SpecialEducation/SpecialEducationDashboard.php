@@ -7,6 +7,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationInstitute;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationResponse;
 use App\Models\Initiatives\SpecialEducation\SpecialEducationVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -32,6 +33,10 @@ class SpecialEducationDashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new SpecialEducationResponse)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -251,6 +256,7 @@ class SpecialEducationDashboard
         $import = app(SpecialEducationResponseImport::class);
         $imagesOf = $this->images()->whereNotNull('report_key')->orderBy('position')->orderBy('id')->toBase()->get(['id', 'report_key'])
             ->groupBy('report_key')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new SpecialEducationResponse)->getTable(), 'report_key');
 
         foreach (SpecialEducationResponse::query()->toBase()->orderBy('id')->get() as $row) {
             $key = implode('|', [$row->initiative_file_id, $row->source_sr, $row->district, $row->institution_name]);
@@ -297,6 +303,10 @@ class SpecialEducationDashboard
         foreach ($reports as $id => &$report) {
             $report['id'] = $id + 1;
             $report['im'] = $imagesOf[$import->keyOfReport(
+                ['source_sr' => $report['sr'], 'district' => $report['district'], 'institution_name' => $report['name']],
+                $report['sd']
+            )] ?? [];
+            $report['pd'] = $pdfsOf[$import->keyOfReport(
                 ['source_sr' => $report['sr'], 'district' => $report['district'], 'institution_name' => $report['name']],
                 $report['sd']
             )] ?? [];
@@ -398,6 +408,8 @@ class SpecialEducationDashboard
             'it' => $report['it'],
             // Photos submitted with the reply, by id (see initiatives.responses.image).
             'im' => $report['im'] ?? [],
+            // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+            'pd' => $report['pd'] ?? [],
         ];
     }
 
