@@ -8,6 +8,7 @@ use App\Models\Initiatives\SchoolEducation\PsrpPhase2;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2Response;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2School;
 use App\Models\Initiatives\SchoolEducation\PsrpPhase2SchoolName;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -43,6 +44,9 @@ class PsrpPhase2Dashboard
     // Photos of each reply, by the reply's id: [reply id => [photo id, …]]. Filled by data().
     private array $imagesOf = [];
 
+    // Evidence PDFs submitted with replies, by reply id (see initiatives.responses.evidence).
+    private array $pdfsOf = [];
+
     // Changes whenever any of the sources change.
     public function version(): string
     {
@@ -58,6 +62,10 @@ class PsrpPhase2Dashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new PsrpPhase2Response)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -71,6 +79,7 @@ class PsrpPhase2Dashboard
         $replies = PsrpPhase2Response::query()->toBase()->orderBy('responded_at')->orderBy('id')->get()->groupBy('emis_code');
         $this->imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
             ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $this->pdfsOf = ResponseEvidence::idsBy((new PsrpPhase2Response)->getTable(), 'response_id');
 
         $schools = [];
 
@@ -266,6 +275,8 @@ class PsrpPhase2Dashboard
             's' => $found['self'],
             // Its photos, by id (see initiatives.responses.image).
             'im' => $this->imagesOf[$reply->id] ?? [],
+            // Its evidence PDFs, by id.
+            'pd' => $this->pdfsOf[$reply->id] ?? [],
         ];
     }
 

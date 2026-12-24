@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Dashboards\Initiatives\SchoolEducation\EcceClassifier;
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Early Childhood Care and Education: the three uploads (department list, our visits, the department's
@@ -25,6 +26,7 @@ use Tests\TestCase;
 // and Submit response, which writes a report's Sr, district and EMIS code on every row as the department does.
 class EarlyChildhoodCareEducationTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const RESPONSES = 'early_childhood_care_education_responses';
@@ -156,7 +158,7 @@ class EarlyChildhoodCareEducationTest extends TestCase
             [(int) $sheet->getCell('A6')->getValue(), $sheet->getCell('B6')->getValue(), (string) $sheet->getCell('C6')->getValue(), $sheet->getCell('E6')->getValue()],
             [(int) $sheet->getCell('A7')->getValue(), $sheet->getCell('B7')->getValue(), (string) $sheet->getCell('C7')->getValue(), $sheet->getCell('E7')->getValue()],
         ]);
-        $this->assertSame(route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::sole()]), $sheet->getCell('H6')->getValue());
+        $this->assertSame(route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::sole()]), $sheet->getCell('H6')->getValue());
         $this->assertSame([$this->department->id], DB::table(self::RESPONSES)->where('emis_code', '32330003')->pluck('submitted_by')->unique()->values()->all());
 
         // The same school and date again is the report already in the sheet.
@@ -202,7 +204,7 @@ class EarlyChildhoodCareEducationTest extends TestCase
     private function submit(array $fields)
     {
         return $this->actingAs($this->department)->post(route('initiatives.responses.report.store', $this->initiative),
-            $fields + ['images' => [UploadedFile::fake()->image('evidence.jpg')]]);
+            $fields + ['evidence' => [$this->pdf()]]);
     }
 
     private function sheet()

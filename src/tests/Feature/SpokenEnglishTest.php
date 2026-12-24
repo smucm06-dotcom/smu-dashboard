@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Dashboards\Initiatives\SchoolEducation\SpokenEnglishClassifier;
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Spoken English Programme (PEF schools): the three uploads (the department's list of schools, our visit file with a
@@ -27,6 +28,7 @@ use Tests\TestCase;
 // the response sheet.
 class SpokenEnglishTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const VISITS = 'spoken_english_initiative_pef';
@@ -295,9 +297,9 @@ class SpokenEnglishTest extends TestCase
         ]])->assertSessionHas('initiativeFileSaved');
 
         $sheet = $this->sheet();
-        $this->assertSame(['Image 1', 'The school was directed to ensure full attendance.'], [$sheet->getCell('N1')->getValue(), $sheet->getCell('K2')->getValue()]);
+        $this->assertSame(['Evidence PDF 1', 'The school was directed to ensure full attendance.'], [$sheet->getCell('N1')->getValue(), $sheet->getCell('K2')->getValue()]);
         $this->assertSame('2025-12-27', ExcelDate::excelToDateTimeObject($sheet->getCell('L2')->getValue())->format('Y-m-d'));
-        $this->assertSame(route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::orderBy('id')->first()]), $sheet->getCell('N2')->getValue());
+        $this->assertSame(route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::orderBy('id')->first()]), $sheet->getCell('N2')->getValue());
         $this->assertSame(
             [['SE-004', 4, 'Brook Field Public High School', '1', 'Multan', 'Certificates not given'], ['SE-005', 5, 'Ghazi Public School', '4', 'Dera Ghazi Khan', 'Low attendance on the visit day']],
             array_map(fn ($row) => [$sheet->getCell('A'.$row)->getValue(), (int) $sheet->getCell('B'.$row)->getValue(), $sheet->getCell('C'.$row)->getValue(),
@@ -305,12 +307,12 @@ class SpokenEnglishTest extends TestCase
         );
         $this->assertSame([$this->department->id], DB::table(self::RESPONSES)->whereIn('school_code', ['1', '4'])->pluck('submitted_by')->unique()->values()->all());
 
-        // The page reads the replies straight away, with their photos.
+        // The page reads the replies straight away, with their PDFs.
         $data = $this->actingAs($this->department)->getJson(route('initiatives.spoken-english.data', $this->initiative))->json();
         $schools = collect($data['schools'])->keyBy('k');
         $this->assertSame([['att', 'act'], ['other', 'other']], array_map(fn ($r) => [$r['c'], $r['t']], $schools['1']['r']));
         $this->assertSame([['att', 'expl', '2026-12-01']], array_map(fn ($r) => [$r['c'], $r['t'], $r['rd']], $schools['4']['r']));
-        $this->assertCount(1, $schools['1']['r'][0]['im']);
+        $this->assertCount(1, $schools['1']['r'][0]['pd']);
 
         // The department's next upload can start from this file.
         $file = InitiativeFile::where('type', InitiativeFile::TYPE_DEPARTMENT_RESPONSE)->latest('id')->firstOrFail();
@@ -326,7 +328,7 @@ class SpokenEnglishTest extends TestCase
     private function submit(array $fields)
     {
         return $this->actingAs($this->department)->post(route('initiatives.responses.report.store', $this->initiative),
-            $fields + ['images' => [UploadedFile::fake()->image('evidence.jpg')]]);
+            $fields + ['evidence' => [$this->pdf()]]);
     }
 
     private function sheet()

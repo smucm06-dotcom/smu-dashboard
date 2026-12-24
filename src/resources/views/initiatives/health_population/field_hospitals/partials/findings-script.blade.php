@@ -17,6 +17,14 @@
       return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the response" loading="lazy"></a>';
     }).join('') + '</span>';
   }
+  // A response's evidence PDFs, submitted with it on the page: links that open the PDF in a new tab.
+  function replyPdfs(ids) {
+    if (!ids || !ids.length) return '';
+    return '<small>Evidence (PDF)</small><span class="resp-pdfs">' + ids.map(function (id, i) {
+      var url = esc(page.dataset.evidenceUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener">Evidence PDF ' + (i + 1) + '</a>';
+    }).join('') + '</span>';
+  }
 
   var ALL = [], META = { chk: [], themes: [], minKey: 0, maxKey: 0 }, CHK = [], CI = {}, TH = [], THI = {}, loaded = false;
   var TILES = ['med', 'eq', 'lab', 'cln', 'aw', 'tab', 'stf', 'loc'];
@@ -236,7 +244,7 @@
     var r = v.r;
     return '<div class="reply"><small>SMU observation</small><p>' + (r.o ? esc(r.o) : '<span class="na">No observation written in the sheet</span>') + '</p>' + (r.m && !/^all medicines available\.?$/i.test(r.m) ? '<small>Medicines reported missing</small><p>' + esc(r.m) + '</p>' : '') +
       (r.s === 'F' || r.s === 'P' ? '<small>Department response &middot; ' + esc(RSI[r.s].label) + '</small>' + (r.x ? '<p class="rresp" title="Click to read the full response">' + esc(r.x) + '</p><button type="button" class="rmore" hidden>Read full response</button>' : '<p class="rresp na">No response written</p>') : r.s === 'N' ? '<p><span class="badge b-crit">No department response yet</span></p>' : '') +
-      replyImages(r.im) + '</div>';
+      replyImages(r.im) + replyPdfs(r.pd) + '</div>';
   }
   // Shows the link under each response that is cut, and "Show less" under one opened. A response in a closed
   // visit has no size yet; it is measured when the visit opens.

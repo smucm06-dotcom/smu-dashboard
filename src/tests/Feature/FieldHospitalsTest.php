@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Imports\Initiatives\HealthPopulation\FieldHospitalVisitImport;
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Field Hospitals (Health & Population): our visit file (one row per visit, "Null" for an empty cell, some columns
@@ -25,6 +26,7 @@ use Tests\TestCase;
 // visit's own row of the latest response sheet.
 class FieldHospitalsTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const RESPONSE_HEADINGS = ['Visit Timestamp', 'District', 'Location | Vehicle Number', 'On-Ground Observations', 'Unavailable Medicines', 'Department Response', 'Action Status'];
@@ -169,7 +171,7 @@ class FieldHospitalsTest extends TestCase
             'visit' => '2025-07-25 10:00:00',
             'department_response' => 'Done.',
             'action_status' => 'Fully Actioned',
-            'images' => [UploadedFile::fake()->image('a.jpg')],
+            'evidence' => [$this->pdf('a.pdf')],
         ])->assertStatus(422)->assertJsonValidationErrors('visit');
 
         $this->actingAs($this->department)->postJson(route('initiatives.field-hospitals.responses.store', $this->initiative), [
@@ -177,17 +179,17 @@ class FieldHospitalsTest extends TestCase
             'visit' => '2025-07-20 10:00:00',
             'department_response' => "The hospital was moved for flood duty.\n• It is back on schedule.",
             'action_status' => 'Fully Actioned',
-            'images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.png')],
+            'evidence' => [$this->pdf('a.pdf'), $this->pdf('b.pdf')],
         ])->assertOk()->assertJsonStructure(['redirect']);
 
         $reply = DB::table('hep_field_hospitals_responses')->where('visit_timestamp', '2025-07-20 10:00:00')->first();
         $this->assertSame(['Fully Actioned', $this->department->id], [$reply->action_status, (int) $reply->submitted_by]);
-        $this->assertSame(2, DepartmentResponseImage::where('response_id', $reply->id)->count());
+        $this->assertSame(2, DepartmentResponseDocument::where('response_id', $reply->id)->count());
 
-        // Only the visit's own row changed in the sheet, with its photos as links; it still uploads cleanly.
+        // Only the visit's own row changed in the sheet, with its PDFs as links; it still uploads cleanly.
         $file = InitiativeFile::where('type', InitiativeFile::TYPE_DEPARTMENT_RESPONSE)->sole();
         $sheet = IOFactory::load(Storage::disk('local')->path($file->stored_path))->getActiveSheet();
-        $this->assertSame(['Image 1', 'Image 2'], [$sheet->getCell('H1')->getValue(), $sheet->getCell('I1')->getValue()]);
+        $this->assertSame(['Evidence PDF 1', 'Evidence PDF 2'], [$sheet->getCell('H1')->getValue(), $sheet->getCell('I1')->getValue()]);
         $this->assertSame('Fully Actioned', $sheet->getCell('G3')->getValue());
         $this->assertStringContainsString('flood duty', (string) $sheet->getCell('F3')->getValue());
         $this->assertSame('Partially Actioned', $sheet->getCell('G2')->getValue());
@@ -197,7 +199,8 @@ class FieldHospitalsTest extends TestCase
         $second = collect($data['hosp'])->firstWhere('d', 'Lahore')['v'][1];
         $this->assertSame('F', $second['r']['s']);
         $this->assertSame(['loc'], $second['r']['th']);
-        $this->assertCount(2, $second['r']['im']);
+        $this->assertCount(2, $second['r']['pd']);
+        $this->assertSame([], $second['r']['im']);
     }
 
     // Four visits: three to Lahore's small hospital, one to Multan's large one.

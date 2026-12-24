@@ -10,10 +10,18 @@
 
   // A reply's photos, submitted with it on the page: small squares that open the photo in a new tab.
   function replyImages(r) {
-    if (!r.im || !r.im.length) return '';
+    if (!r.im || !r.im.length) return replyPdfs(r.pd);
     return '<small>Photos</small><span class="resp-imgs">' + r.im.map(function (id, i) {
       var url = esc(page.dataset.imageUrl.replace('__id__', id));
       return '<a href="' + url + '" target="_blank" rel="noopener" title="Photo ' + (i + 1) + '"><img src="' + url + '" alt="Photo ' + (i + 1) + ' of the reply" loading="lazy"></a>';
+    }).join('') + '</span>' + replyPdfs(r.pd);
+  }
+  // A reply's evidence PDFs, submitted with it on the page: links that open the PDF in a new tab.
+  function replyPdfs(ids) {
+    if (!ids || !ids.length) return '';
+    return '<small>Evidence (PDF)</small><span class="resp-pdfs">' + ids.map(function (id, i) {
+      var url = esc(page.dataset.evidenceUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener">Evidence PDF ' + (i + 1) + '</a>';
     }).join('') + '</span>';
   }
   var ALL = [], META = { minKey: 0, maxKey: 0, respMax: '' }, EXTRA = [], loaded = false;

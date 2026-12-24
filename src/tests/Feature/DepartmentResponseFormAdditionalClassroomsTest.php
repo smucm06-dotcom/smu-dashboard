@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Submit response on the Additional Classrooms page, as on PSRP (DepartmentResponseFormTest), with its own
@@ -23,6 +24,7 @@ use Tests\TestCase;
 // response date before the remark. Schools come from the department's list only.
 class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const TABLE = 'additional_classrooms_responses';
@@ -80,20 +82,20 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
     public function test_a_reply_is_saved_shown_and_updated(): void
     {
         $this->submit()->assertSessionHas('initiativeFileSaved',
-            'Reply added for GHS Chak 61 JB, EMIS 33160226, with 1 photo. It was added to the end of Additional Classrooms department response.xlsx.');
+            'Reply added for GHS Chak 61 JB, EMIS 33160226, with 1 PDF. It was added to the end of Additional Classrooms department response.xlsx.');
 
         $reply = DB::table(self::TABLE)->sole();
         $this->assertSame(['33160226', 'Faisalabad', '2026-11-12', '2026-11-20', '1. Classroom roof leaking.', '1. Roof repaired.', 1],
             [$reply->emis_code, $reply->district, substr($reply->visit_date, 0, 10), substr($reply->responded_at, 0, 10), $reply->sent_remarks, $reply->response, (int) $reply->source_sr]);
         $this->assertSame($this->department->id, (int) $reply->submitted_by);
 
-        // The page shows the report with its photo.
+        // The page shows the report with its PDF.
         $data = $this->actingAs($this->department)->getJson(route('initiatives.additional-classrooms.data', $this->initiative))->assertOk()->json();
         $school = collect($data['schools'])->firstWhere('e', '33160226');
-        $this->assertSame([DepartmentResponseImage::sole()->id], $school['r'][0]['im']);
+        $this->assertSame([DepartmentResponseDocument::sole()->id], $school['r'][0]['pd']);
 
-        // The same school and visit again updates it; a photo is needed every time.
-        $this->submit(['images' => []])->assertSessionHasErrorsIn('responseForm', ['images' => 'Attach at least one photo as evidence.']);
+        // The same school and visit again updates it; a PDF is needed every time.
+        $this->submit(['evidence' => []])->assertSessionHasErrorsIn('responseForm', ['evidence' => 'Attach at least one PDF as evidence.']);
         $this->submit(['response' => '1. Roof repaired and painted.'])->assertSessionHas('initiativeFileSaved');
         $this->assertSame('1. Roof repaired and painted.', DB::table(self::TABLE)->sole()->response);
 
@@ -107,7 +109,7 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
         $file = InitiativeFile::where('type', InitiativeFile::TYPE_DEPARTMENT_RESPONSE)->sole();
 
         $this->submit()->assertSessionHas('initiativeFileSaved',
-            'Reply added for GHS Chak 61 JB, EMIS 33160226, with 1 photo. It was added to the end of Department Response Additional Classrooms.xlsx.');
+            'Reply added for GHS Chak 61 JB, EMIS 33160226, with 1 PDF. It was added to the end of Department Response Additional Classrooms.xlsx.');
         $this->assertSame(2, $file->refresh()->row_count);
 
         $sheet = IOFactory::load(Storage::disk('local')->path($file->stored_path))->getActiveSheet();
@@ -118,7 +120,7 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
         $this->assertSame(['2026-11-12', '2026-11-20'], [$date('D4'), $date('E4')]);
         $this->assertSame('m/d/yyyy', $sheet->getStyle('E4')->getNumberFormat()->getFormatCode());
         $this->assertSame(['1. Classroom roof leaking.', '1. Roof repaired.'], [$sheet->getCell('F4')->getValue(), $sheet->getCell('G4')->getValue()]);
-        $this->assertSame(['Image 1', route('initiatives.responses.image', [$this->initiative, DepartmentResponseImage::sole()])],
+        $this->assertSame(['Evidence PDF 1', route('initiatives.responses.evidence', [$this->initiative, DepartmentResponseDocument::sole()])],
             [$sheet->getCell('H2')->getValue(), $sheet->getCell('H4')->getValue()]);
 
         // The department's next upload can start from this file: nothing changes.
@@ -155,7 +157,7 @@ class DepartmentResponseFormAdditionalClassroomsTest extends TestCase
             'responded_at' => '2026-11-20',
             'sent_remarks' => '1. Classroom roof leaking.',
             'response' => '1. Roof repaired.',
-            'images' => [UploadedFile::fake()->image('evidence.jpg')],
+            'evidence' => [$this->pdf()],
         ], $changes);
     }
 

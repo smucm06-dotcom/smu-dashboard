@@ -17,10 +17,18 @@
     }).join('') + '</span>';
   }
   // The photos of a set of response rows, each once (every row of a report carries the report's photos).
-  function photosOf(rows) {
+  function photosOf(rows, field) {
     var seen = {}, ids = [];
-    rows.forEach(function (r) { (r.im || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
+    rows.forEach(function (r) { (r[field || 'im'] || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
     return ids;
+  }
+  // A reply's evidence PDFs, submitted with it on the page: links that open the PDF in a new tab.
+  function replyPdfs(ids) {
+    if (!ids || !ids.length) return '';
+    return '<small>Evidence (PDF)</small><span class="resp-pdfs">' + ids.map(function (id, i) {
+      var url = esc(page.dataset.evidenceUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener">Evidence PDF ' + (i + 1) + '</a>';
+    }).join('') + '</span>';
   }
 
   var ALL = [], META = { minKey: 0, maxKey: 0, respMax: '', reports: [], topics: {} }, EXTRA = [], TL = {}, loaded = false;
@@ -249,7 +257,7 @@
     $('acts').innerHTML = groups.length ? groups.map(function (g, i) {
       var s = g.s, r0 = g.r[0], name = s ? s.n : r0.n, d = s ? s.d : r0.d;
       return '<div class="card act-col' + (i >= 6 && !state.all ? ' hide' : '') + '"><h3>' + esc(name) + '</h3><p>' + esc(d) + (r0.rd ? ' &middot; SMU report ' + dl(r0.rd) : '') + (r0.dd ? ' &middot; response ' + dl(r0.dd) : '') + '</p>' +
-        g.r.map(respBody).join('') + replyImages(photosOf(g.r)) + (s ? '<button type="button" class="link" data-open="' + esc(s.k) + '">Open on the map</button>' : '<p class="note">This EMIS code is not in the department file, so it has no pin.</p>') + '</div>';
+        g.r.map(respBody).join('') + replyImages(photosOf(g.r)) + replyPdfs(photosOf(g.r, 'pd')) + (s ? '<button type="button" class="link" data-open="' + esc(s.k) + '">Open on the map</button>' : '<p class="note">This EMIS code is not in the department file, so it has no pin.</p>') + '</div>';
     }).join('') : '<p class="empty">No department response in this selection.</p>';
     $('showall').hidden = groups.length <= 6;
     $('showall').textContent = state.all ? 'Show fewer' : 'Show all ' + n(groups.length) + ' schools';
@@ -449,7 +457,7 @@
       h += '<div class="p-sec"><h3>Issues SMU reported and the department\'s response</h3>' + Object.keys(byRep).sort().reverse().map(function (k) {
         var rr = byRep[k], r0 = rr[0];
         return '<div class="rep"><div class="rep-h">SMU report of ' + (r0.rd ? dl(r0.rd) : 'an unknown date') + (r0.tv ? ', after the visit of ' + dl(r0.tv) : '') + '<br>' +
-          (r0.dd ? 'Response dated ' + dl(r0.dd) + (r0.rd ? ', ' + pl(days(r0.rd, r0.dd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + rr.map(respBody).join('') + replyImages(photosOf(rr)) +
+          (r0.dd ? 'Response dated ' + dl(r0.dd) + (r0.rd ? ', ' + pl(days(r0.rd, r0.dd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + rr.map(respBody).join('') + replyImages(photosOf(rr)) + replyPdfs(photosOf(rr, 'pd')) +
           (r0.fu ? '<p class="note"><b>Visited again ' + dl(r0.fu) + '.</b> See that visit below.</p>' : '') + '</div>';
       }).join('') + '</div>';
     }

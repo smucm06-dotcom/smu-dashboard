@@ -7,6 +7,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomResponse;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomSchool;
 use App\Models\Initiatives\SchoolEducation\AdditionalClassroomVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 
 // Joins the department file, our visits and the department's response, one entry per school,
@@ -31,6 +32,10 @@ class AdditionalClassroomsDashboard
         $images = $this->images()->toBase();
         $parts[] = (clone $images)->count();
         $parts[] = (clone $images)->max('id');
+        // Evidence PDFs submitted with replies.
+        $documents = ResponseEvidence::of((new AdditionalClassroomResponse)->getTable())->toBase();
+        $parts[] = (clone $documents)->count();
+        $parts[] = (clone $documents)->max('id');
 
         return md5(implode('|', $parts));
     }
@@ -233,6 +238,7 @@ class AdditionalClassroomsDashboard
         $reports = [];
         $imagesOf = $this->images()->orderBy('position')->orderBy('id')->toBase()->get(['id', 'response_id'])
             ->groupBy('response_id')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new AdditionalClassroomResponse)->getTable(), 'response_id');
 
         foreach ($groups as $rows) {
             $first = $rows[0];
@@ -251,6 +257,8 @@ class AdditionalClassroomsDashboard
                 )),
                 // Photos submitted with the report's reply, by id (see initiatives.responses.image).
                 'im' => array_merge([], ...array_map(fn ($row) => $imagesOf[$row->id] ?? [], $rows)),
+                // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+                'pd' => array_merge([], ...array_map(fn ($row) => $pdfsOf[$row->id] ?? [], $rows)),
             ];
         }
 

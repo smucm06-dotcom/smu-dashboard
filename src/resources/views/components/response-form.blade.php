@@ -33,7 +33,7 @@
             <div class="ifile-dialog-header">
                 <div>
                     <h4 id="responseFormTitle">Submit department response</h4>
-                    <p>The reply as it would be written on the response sheet. Every field and at least one photo are needed.</p>
+                    <p>The reply as it would be written on the response sheet. Every field and at least one evidence PDF are needed.</p>
                 </div>
                 <button type="button" class="ifile-dialog-close" data-file-dialog-close aria-label="Close">
                     <i data-lucide="x" aria-hidden="true"></i>
@@ -46,8 +46,8 @@
                 action="{{ route('initiatives.responses.store', $initiative) }}"
                 enctype="multipart/form-data"
                 data-schools-url="{{ route('initiatives.responses.schools', $initiative) }}"
-                data-max-images="{{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGES }}"
-                data-max-kb="{{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGE_KB }}"
+                data-max-files="{{ \App\Support\Responses\Forms\ResponseEvidence::MAX_FILES }}"
+                data-max-kb="{{ \App\Support\Responses\Forms\ResponseEvidence::MAX_KB }}"
             >
                 @csrf
 
@@ -125,23 +125,24 @@
                     @endforeach
                 </div>
 
-                {{-- Photos: chosen in one go or a few at a time, each shown with a Remove button. At least one. --}}
+                {{-- Evidence PDFs (photos, statements or explanations): chosen in one go or a few at a time, each shown
+                     with a Remove button. At least one. --}}
                 <div class="rform-field">
-                    <span class="ifile-label">Photos (evidence, at least one)</span>
-                    <label class="rform-drop" for="rformImages">
-                        <i data-lucide="image-plus" aria-hidden="true"></i>
-                        <span>Choose photos</span>
-                        <small>Up to {{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGES }}, JPG or PNG, {{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGE_KB / 1024 }} MB each. Large photos are made smaller when saved.</small>
+                    <span class="ifile-label">Evidence PDF (at least one)</span>
+                    <label class="rform-drop" for="rformEvidence">
+                        <i data-lucide="file-plus" aria-hidden="true"></i>
+                        <span>Choose PDF files</span>
+                        <small>Up to {{ \App\Support\Responses\Forms\ResponseEvidence::MAX_FILES }} PDFs, {{ \App\Support\Responses\Forms\ResponseEvidence::MAX_KB / 1024 }} MB each. A PDF can hold photos, a statement or an explanation.</small>
                     </label>
-                    <input class="ifile-sr-only" id="rformImages" type="file" name="images[]" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple data-images>
-                    <p class="rform-err" data-images-error role="alert" hidden></p>
-                    <ul class="rform-thumbs" data-images-list></ul>
-                    <p class="rform-err" data-error-for="images" @unless ($bag->has('images') || $bag->has('images.*')) hidden @endunless>{{ $bag->first('images') ?: $bag->first('images.*') }}</p>
+                    <input class="ifile-sr-only" id="rformEvidence" type="file" name="evidence[]" accept=".pdf,application/pdf" multiple data-evidence>
+                    <p class="rform-err" data-evidence-error role="alert" hidden></p>
+                    <ul class="rform-files" data-evidence-list></ul>
+                    <p class="rform-err" data-error-for="evidence" @unless ($bag->has('evidence') || $bag->has('evidence.*')) hidden @endunless>{{ $bag->first('evidence') ?: $bag->first('evidence.*') }}</p>
                 </div>
 
                 <ul class="ifile-notes">
-                    <li>Submitting again for the same school and {{ $form->fields()[$form->import()->keyDateColumn()]['heading'] }} updates that reply instead of adding a second one. New photos are added to it.</li>
-                    <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses (a new row at the end, or its own row updated), with links to its photos in Image 1, Image 2, … columns.</li>
+                    <li>Submitting again for the same school and {{ $form->fields()[$form->import()->keyDateColumn()]['heading'] }} updates that reply instead of adding a second one. New PDFs are added to it.</li>
+                    <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses (a new row at the end, or its own row updated), with links to its evidence PDFs in Evidence PDF 1, Evidence PDF 2, … columns.</li>
                 </ul>
 
                 <div class="ifile-actions">
@@ -276,13 +277,17 @@
                     update();
                 });
 
-                // Photos are kept in a list that more can be added to, each with a Remove button.
-                const picker = form.querySelector('[data-images]');
-                const list = form.querySelector('[data-images-list]');
-                const imageError = form.querySelector('[data-images-error]');
-                const maxImages = Number(form.dataset.maxImages);
+                // Evidence PDFs are kept in a list that more can be added to, each with a Remove button.
+                const picker = form.querySelector('[data-evidence]');
+                const list = form.querySelector('[data-evidence-list]');
+                const fileError = form.querySelector('[data-evidence-error]');
+                const maxFiles = Number(form.dataset.maxFiles);
                 const maxBytes = Number(form.dataset.maxKb) * 1024;
                 let chosen = [];
+
+                function sizeOf(bytes) {
+                    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+                }
 
                 function sync() {
                     const transfer = new DataTransfer();
@@ -292,10 +297,11 @@
                     list.replaceChildren();
                     chosen.forEach(function (file, index) {
                         const item = document.createElement('li');
-                        const img = document.createElement('img');
-                        img.src = URL.createObjectURL(file);
-                        img.alt = file.name;
-                        img.onload = function () { URL.revokeObjectURL(img.src); };
+                        const name = document.createElement('span');
+                        name.textContent = file.name;
+                        name.title = file.name;
+                        const size = document.createElement('small');
+                        size.textContent = sizeOf(file.size);
                         const remove = document.createElement('button');
                         remove.type = 'button';
                         remove.textContent = 'Remove';
@@ -304,9 +310,7 @@
                             chosen.splice(index, 1);
                             sync();
                         });
-                        const name = document.createElement('small');
-                        name.textContent = file.name;
-                        item.append(img, remove, name);
+                        item.append(name, size, remove);
                         list.append(item);
                     });
                 }
@@ -315,19 +319,19 @@
                     const refused = [];
 
                     Array.from(picker.files).forEach(function (file) {
-                        if (! /\.(jpe?g|png)$/i.test(file.name)) {
-                            refused.push(file.name + ' is not a JPG or PNG photo');
+                        if (! /\.pdf$/i.test(file.name)) {
+                            refused.push(file.name + ' is not a PDF file');
                         } else if (file.size > maxBytes) {
                             refused.push(file.name + ' is larger than ' + (maxBytes / 1048576) + ' MB');
-                        } else if (chosen.length >= maxImages) {
-                            refused.push(file.name + ' was not added: at most ' + maxImages + ' photos');
+                        } else if (chosen.length >= maxFiles) {
+                            refused.push(file.name + ' was not added: at most ' + maxFiles + ' PDFs');
                         } else if (! chosen.some(function (kept) { return kept.name === file.name && kept.size === file.size; })) {
                             chosen.push(file);
                         }
                     });
 
-                    imageError.hidden = refused.length === 0;
-                    imageError.textContent = refused.join('. ') + (refused.length ? '.' : '');
+                    fileError.hidden = refused.length === 0;
+                    fileError.textContent = refused.join('. ') + (refused.length ? '.' : '');
                     sync();
                 });
 
@@ -350,7 +354,7 @@
                     });
                 }
 
-                // errors: { field: [message, …] }, as Laravel sends them ("images.0" belongs to "images").
+                // errors: { field: [message, …] }, as Laravel sends them ("evidence.0" belongs to "evidence").
                 function showErrors(errors) {
                     const messages = [];
 
@@ -399,7 +403,7 @@
 
                     const missing = {};
                     if (emis.value === '') missing[emis.name] = ['Choose the school: search for it by its EMIS code or name.'];
-                    if (chosen.length === 0) missing.images = ['Attach at least one photo as evidence.'];
+                    if (chosen.length === 0) missing.evidence = ['Attach at least one PDF as evidence.'];
 
                     if (Object.keys(missing).length > 0) {
                         showErrors(missing);
@@ -426,7 +430,7 @@
                                 if (response.status === 422 && data && data.errors) {
                                     showErrors(data.errors);
                                 } else if (response.status === 413) {
-                                    showErrors({ form: ['The photos are too large to send together. Attach fewer or smaller photos.'] });
+                                    showErrors({ form: ['The PDFs are too large to send together. Attach fewer or smaller PDFs.'] });
                                 } else if (response.status === 419) {
                                     showErrors({ form: ['This page has been open too long. Reload the page, then submit again.'] });
                                 } else if (response.status === 403) {

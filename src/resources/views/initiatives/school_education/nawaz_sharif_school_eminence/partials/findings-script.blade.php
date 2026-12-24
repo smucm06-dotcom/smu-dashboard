@@ -18,10 +18,18 @@
     }).join('') + '</span>';
   }
   // The photos of a set of response rows, each once (every row of a report carries the report's photos).
-  function photosOf(rows) {
+  function photosOf(rows, field) {
     var seen = {}, ids = [];
-    rows.forEach(function (r) { (r.im || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
+    rows.forEach(function (r) { (r[field || 'im'] || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } }); });
     return ids;
+  }
+  // A reply's evidence PDFs, submitted with it on the page: links that open the PDF in a new tab.
+  function replyPdfs(ids) {
+    if (!ids || !ids.length) return '';
+    return '<small>Evidence (PDF)</small><span class="resp-pdfs">' + ids.map(function (id, i) {
+      var url = esc(page.dataset.evidenceUrl.replace('__id__', id));
+      return '<a href="' + url + '" target="_blank" rel="noopener">Evidence PDF ' + (i + 1) + '</a>';
+    }).join('') + '</span>';
   }
 
   var ALL = [], EXTRA = [], META = { rounds: [], ranges: {}, minKey: 0, maxKey: 0, topics: {} }, TL = {}, TOPICS = [], loaded = false;
@@ -529,7 +537,7 @@
       s.r.forEach(function (r) { var k = (r.rd || '') + '|' + (r.dd || ''); if (!byRep[k]) { byRep[k] = []; keys.push(k); } byRep[k].push(r); });
       h += '<div class="p-sec"><h3>Issues SMU reported and the department\'s response</h3>' + keys.sort().reverse().map(function (k) {
         var rr = byRep[k], r0 = rr[0];
-        return '<div class="rep"><div class="rep-h">SMU report of ' + (r0.rd ? dl(r0.rd) : 'an unknown date') + '<br>' + (r0.dd ? 'Response dated ' + dl(r0.dd) + (r0.rd ? ', ' + pl(days(r0.rd, r0.dd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + respList(rr) + replyImages(photosOf(rr)) + '</div>';
+        return '<div class="rep"><div class="rep-h">SMU report of ' + (r0.rd ? dl(r0.rd) : 'an unknown date') + '<br>' + (r0.dd ? 'Response dated ' + dl(r0.dd) + (r0.rd ? ', ' + pl(days(r0.rd, r0.dd), 'day', 'days') + ' later' : '') : 'No response date on file') + '</div>' + respList(rr) + replyImages(photosOf(rr)) + replyPdfs(photosOf(rr, 'pd')) + '</div>';
       }).join('') + (!s.av.some(function (v) { return v.rd === RB; }) ? '<p class="note">The ' + LB + ' visit this report is based on is not in the monitoring data shared for this page.</p>' : '') + '</div>';
     }
     if (s.V) {

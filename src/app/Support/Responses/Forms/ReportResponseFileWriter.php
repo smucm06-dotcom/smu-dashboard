@@ -29,7 +29,7 @@ class ReportResponseFileWriter extends ResponseFileWriter
     // value], …]; $dates: [report date column => Y-m-d, reply date column => Y-m-d]; $key: the report's key
     // (AppendingReportResponseImport::keyOfReport) when it is already saved, else null. Call it inside the
     // reply's transaction; if that fails afterwards, call restore().
-    public function writeReport(Initiative $initiative, ReportResponseForm $form, array $report, array $items, array $dates, ?string $key, array $imageUrls, User $user): InitiativeFile
+    public function writeReport(Initiative $initiative, ReportResponseForm $form, array $report, array $items, array $dates, ?string $key, array $imageUrls, User $user, array $documentUrls = []): InitiativeFile
     {
         $import = $form->reportImport();
         $fields = $import->columnDefinitions();
@@ -76,9 +76,11 @@ class ReportResponseFileWriter extends ResponseFileWriter
             $end = $start + $count - 1;
         }
 
-        // The block is written afresh: nothing of the old rows is left in the response or photo columns.
+        // The block is written afresh: nothing of the old rows is left in the response, photo or evidence PDF columns.
+        $documentColumns = $this->documentColumns($sheet, $headingRow);
+
         for ($row = $start; $row <= $end; $row++) {
-            foreach ([...array_values($columns), ...array_values($imageColumns)] as $number) {
+            foreach ([...array_values($columns), ...array_values($imageColumns), ...array_values($documentColumns)] as $number) {
                 $sheet->getCell([$number, $row])->setValueExplicit(null, DataType::TYPE_NULL);
             }
         }
@@ -132,6 +134,9 @@ class ReportResponseFileWriter extends ResponseFileWriter
                 $cell->getHyperlink()->setUrl($url);
             }
         }
+
+        // Its evidence PDFs' links, also on the report's first row.
+        $this->putDocumentLinks($sheet, $headingRow, [$start], $documentUrls, $lastHeadingColumn, $csv);
 
         $this->growFilters($sheet, $lastRow, max($lastRow, $end));
         $this->startRow = $start;

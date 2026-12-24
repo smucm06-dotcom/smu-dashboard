@@ -123,11 +123,12 @@ abstract class AppendingResponseImport
         return $this->model();
     }
 
-    // "Image 1", "Image 2", … are the photo links in the file downloaded from the page (ResponseForm), not the
-    // department's own columns. Where the page takes replies, they are skipped, so that file can be uploaded.
+    // "Image 1", "Image 2", … (photos) and "Evidence PDF 1", "Evidence PDF 2", … (evidence PDFs) are the links in the
+    // file downloaded from the page (ResponseForm), not the department's own columns. Where the page takes replies,
+    // they are skipped, so that file can be uploaded.
     protected function isImageHeading(string $heading): bool
     {
-        return preg_match('/^image \d+$/', $this->normalize($heading)) === 1 && ResponseForm::acceptsImport(static::class);
+        return preg_match('/^(image|evidence pdf) \d+$/', $this->normalize($heading)) === 1 && ResponseForm::acceptsImport(static::class);
     }
 
     // The headings, as the department writes them, for the upload window and messages.

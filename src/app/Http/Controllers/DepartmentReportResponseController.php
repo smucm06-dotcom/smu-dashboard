@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Initiative;
 use App\Support\Responses\Forms\ReportResponseForm;
+use App\Support\Responses\Forms\ResponseEvidence;
 use App\Support\Responses\Forms\ResponseForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +38,7 @@ class DepartmentReportResponseController extends Controller
             'date' => $report['date'],
             'replied' => $report['replied'],
             'photos' => $report['photos'],
+            'pdfs' => $report['pdfs'] ?? 0,
             'items' => $report['items'],
         ], $form->reportsOf($school)));
     }
@@ -60,14 +62,12 @@ class DepartmentReportResponseController extends Controller
             'items.*' => ['array'],
             'items.*.issue' => ['nullable', ...$text],
             'items.*.response' => ['required', ...$text],
-            'images' => ['required', 'array', 'min:1', 'max:'.ResponseForm::MAX_IMAGES],
-            'images.*' => ['file', 'extensions:'.implode(',', ResponseForm::IMAGE_TYPES), 'mimes:'.implode(',', ResponseForm::IMAGE_TYPES), 'max:'.ResponseForm::MAX_IMAGE_KB],
-        ];
+        ] + ResponseEvidence::rules();
 
         $names = [
             $reportDate => $form->headingOf($reportDate),
             $replyDate => $form->headingOf($replyDate),
-            'images' => 'Photos',
+            ResponseEvidence::FIELD => 'Evidence',
         ];
 
         [$issueColumn, $responseColumn] = $form->itemColumns();
@@ -89,15 +89,7 @@ class DepartmentReportResponseController extends Controller
             'items.*.issue.not_regex' => 'Issue :position can\'t start with "=".',
             'items.*.response.max' => 'The response to issue :position is too long.',
             'items.*.issue.max' => 'Issue :position is too long.',
-            'images.required' => 'Attach at least one photo as evidence.',
-            'images.min' => 'Attach at least one photo as evidence.',
-            'images.max' => 'Attach at most '.ResponseForm::MAX_IMAGES.' photos.',
-            'images.*.max' => 'Each photo must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-            'images.*.extensions' => 'Photos must be JPG or PNG files.',
-            'images.*.mimes' => 'Photos must be JPG or PNG files.',
-            'images.*.file' => 'A photo could not be uploaded. Choose it again.',
-            'images.*.uploaded' => 'A photo could not be uploaded. Each must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-        ], $names);
+        ] + ResponseEvidence::messages(), $names);
 
         $validator->after(function ($validator) use ($form, $request, $reportDate, $replyDate) {
             $errors = $validator->errors();
@@ -157,12 +149,10 @@ class DepartmentReportResponseController extends Controller
                 $errors->add($replyDate, $form->headingOf($replyDate).' can\'t be before '.$form->headingOf($reportDate).' ('.date('d-M-Y', strtotime($date)).').');
             }
 
-            $already = $saved === null ? 0 : $form->imagesOfReport($saved['key']);
-            $adding = count($request->file('images', []));
+            $tooMany = ResponseEvidence::tooMany($saved === null ? 0 : $form->documentsOfReport($saved['key']), count($request->file(ResponseEvidence::FIELD, [])), 'report');
 
-            if ($already + $adding > ResponseForm::MAX_IMAGES) {
-                $errors->add('images', 'This report already has '.$already.' photo'.($already === 1 ? '' : 's')
-                    .'. A report can have at most '.ResponseForm::MAX_IMAGES.', so attach at most '.max(0, ResponseForm::MAX_IMAGES - $already).' more.');
+            if ($tooMany !== null) {
+                $errors->add(ResponseEvidence::FIELD, $tooMany);
             }
         });
 
@@ -180,7 +170,7 @@ class DepartmentReportResponseController extends Controller
         ], array_values($values['items']));
 
         try {
-            $result = $form->saveReport($initiative, $values, $request->file('images', []), $request->user());
+            $result = $form->saveReport($initiative, $values, $request->file(ResponseEvidence::FIELD, []), $request->user());
         } catch (Throwable $e) {
             $busy = $e instanceof RuntimeException && $e->getMessage() === 'busy';
 
@@ -197,7 +187,7 @@ class DepartmentReportResponseController extends Controller
 
         $school = $result['school'];
         $issues = $result['items'].' issue'.($result['items'] === 1 ? '' : 's');
-        $photos = $result['images'].' photo'.($result['images'] === 1 ? '' : 's');
+        $photos = $result['documents'].' PDF'.($result['documents'] === 1 ? '' : 's');
 
         $request->session()->flash('initiativeFileSaved',
             ($result['added'] ? 'Reply added' : 'Reply updated').' for '.$school['n'].', '.$form->codeLabel().' '.$school['e'].': '.$issues.', with '.$photos

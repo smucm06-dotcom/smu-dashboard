@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DepartmentResponseDocument;
 use App\Models\DepartmentResponseImage;
 use App\Models\Initiative;
+use App\Support\Responses\Forms\ResponseEvidence;
 use App\Support\Responses\Forms\ResponseForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,10 +56,9 @@ class DepartmentResponseController extends Controller
             };
         }
 
-        // At least one photo as evidence, every time.
-        $rules['images'] = ['required', 'array', 'min:1', 'max:'.ResponseForm::MAX_IMAGES];
-        $rules['images.*'] = ['file', 'extensions:'.implode(',', ResponseForm::IMAGE_TYPES), 'mimes:'.implode(',', ResponseForm::IMAGE_TYPES), 'max:'.ResponseForm::MAX_IMAGE_KB];
-        $names['images'] = 'Photos';
+        // At least one evidence PDF, every time.
+        $rules += ResponseEvidence::rules();
+        $names[ResponseEvidence::FIELD] = 'Evidence';
 
         $validator = Validator::make($request->all(), $rules, [
             'required' => ':attribute is required.',
@@ -67,15 +68,7 @@ class DepartmentResponseController extends Controller
             'not_regex' => ':attribute can\'t start with "=".',
             'before_or_equal' => ':attribute can\'t be in the future.',
             'after_or_equal' => ':attribute can\'t be before :date.',
-            'images.required' => 'Attach at least one photo as evidence.',
-            'images.min' => 'Attach at least one photo as evidence.',
-            'images.max' => 'Attach at most '.ResponseForm::MAX_IMAGES.' photos.',
-            'images.*.max' => 'Each photo must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-            'images.*.extensions' => 'Photos must be JPG or PNG files.',
-            'images.*.mimes' => 'Photos must be JPG or PNG files.',
-            'images.*.file' => 'A photo could not be uploaded. Choose it again.',
-            'images.*.uploaded' => 'A photo could not be uploaded. Each must be '.(ResponseForm::MAX_IMAGE_KB / 1024).' MB or smaller.',
-        ], $names);
+        ] + ResponseEvidence::messages(), $names);
 
         $validator->after(function ($validator) use ($form, $request) {
             if ($validator->errors()->has('emis_code')) {
@@ -92,12 +85,10 @@ class DepartmentResponseController extends Controller
 
             $dateColumn = $form->import()->keyDateColumn();
             $reportDate = $validator->errors()->has($dateColumn) ? null : $request->input($dateColumn);
-            $already = $form->imageCount($emis, $reportDate);
-            $adding = count($request->file('images', []));
+            $tooMany = ResponseEvidence::tooMany($form->documentCount($emis, $reportDate), count($request->file(ResponseEvidence::FIELD, [])));
 
-            if ($already + $adding > ResponseForm::MAX_IMAGES) {
-                $validator->errors()->add('images', 'This reply already has '.$already.' photo'.($already === 1 ? '' : 's')
-                    .'. A reply can have at most '.ResponseForm::MAX_IMAGES.', so attach at most '.max(0, ResponseForm::MAX_IMAGES - $already).' more.');
+            if ($tooMany !== null) {
+                $validator->errors()->add(ResponseEvidence::FIELD, $tooMany);
             }
         });
 
@@ -108,7 +99,7 @@ class DepartmentResponseController extends Controller
         $values = array_map(fn ($value) => is_string($value) ? trim($value) : $value, $validator->validated());
 
         try {
-            $result = $form->save($initiative, $values, $request->file('images', []), $request->user());
+            $result = $form->save($initiative, $values, $request->file(ResponseEvidence::FIELD, []), $request->user());
         } catch (Throwable $e) {
             if (! ($e instanceof RuntimeException && $e->getMessage() === 'busy')) {
                 report($e);
@@ -122,7 +113,7 @@ class DepartmentResponseController extends Controller
         }
 
         $school = $result['school'];
-        $photos = $result['images'] === 0 ? '' : ', with '.$result['images'].' photo'.($result['images'] === 1 ? '' : 's');
+        $photos = ResponseEvidence::withCount($result['documents']);
 
         $request->session()->flash('initiativeFileSaved',
             ($result['added'] ? 'Reply added' : 'Reply updated').' for '.($school['n'] !== '' ? $school['n'].', ' : '').'EMIS '.$school['e'].$photos
@@ -138,7 +129,7 @@ class DepartmentResponseController extends Controller
             return response()->json(['errors' => $errors], 422);
         }
 
-        return redirect()->to($page)->withErrors($errors, 'responseForm')->withInput($request->except('images'));
+        return redirect()->to($page)->withErrors($errors, 'responseForm')->withInput($request->except(ResponseEvidence::FIELD));
     }
 
     // A photo attached to a reply, for anyone who can open the page.
@@ -147,6 +138,18 @@ class DepartmentResponseController extends Controller
         abort_unless($image->initiative_id === $initiative->id && Storage::disk('local')->exists($image->stored_path), 404);
 
         return Storage::disk('local')->response($image->stored_path, $image->original_name, [
+            'Cache-Control' => 'private, max-age=86400',
+        ], 'inline');
+    }
+
+    // An evidence PDF attached to a reply, for anyone who can open the page. It opens in the browser's PDF viewer.
+    public function evidence(Initiative $initiative, DepartmentResponseDocument $document)
+    {
+        abort_unless($document->initiative_id === $initiative->id && Storage::disk('local')->exists($document->stored_path), 404);
+
+        return Storage::disk('local')->response($document->stored_path, $document->original_name, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=86400',
         ], 'inline');
     }

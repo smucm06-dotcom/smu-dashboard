@@ -111,6 +111,7 @@ class SpokenEnglishResponseForm extends ReportResponseForm
                     'response' => (string) $row->department_response,
                 ], $rows),
                 'photos' => $this->imagesOfReport($key),
+                'pdfs' => $this->documentsOfReport($key),
                 'records' => array_map(fn ($row) => (array) $row, $rows),
                 'values' => [],
             ];
@@ -137,11 +138,16 @@ class SpokenEnglishResponseForm extends ReportResponseForm
         return $this->images($key)->count();
     }
 
-    // Saves the report with its photos: each finding written into the latest response file, then the saved replies
+    public function documentsOfReport(string $key): int
+    {
+        return ResponseEvidence::of((new SpokenEnglishResponse)->getTable())->where('report_key', $key)->count();
+    }
+
+    // Saves the report with its evidence PDFs: each finding written into the latest response file, then the saved replies
     // brought up to date with the file the way an upload of it does, all or nothing. $values: emis_code (the school
     // code), report (a saved report's key, or "new"), smu_visit_date (new reports), department_response_date, and
     // items: [['issue' => … (added findings only), 'response' => …], …], the saved report's findings first, in order.
-    public function saveReport(Initiative $initiative, array $values, array $images, User $user): array
+    public function saveReport(Initiative $initiative, array $values, array $documents, User $user): array
     {
         $import = $this->findingImport();
         $school = $this->findSchool((string) $values['emis_code']) ?? throw new RuntimeException('Unknown school.');
@@ -176,7 +182,7 @@ class SpokenEnglishResponseForm extends ReportResponseForm
         }
 
         try {
-            DB::transaction(function () use ($initiative, $import, $school, $saved, $date, $replyDate, $key, $columns, $table, $items, $images, $user, $writer, &$stored, &$file) {
+            DB::transaction(function () use ($initiative, $import, $school, $saved, $date, $replyDate, $key, $columns, $table, $items, $documents, $user, $writer, &$stored, &$file) {
                 $findings = [];
                 $added = [];
 
@@ -216,38 +222,23 @@ class SpokenEnglishResponseForm extends ReportResponseForm
                     ];
                 }
 
-                $position = (int) $this->images($key)->max('position');
-                $new = [];
+                $new = ResponseEvidence::add($initiative, $table, 0, $key, $documents, $user, $stored);
 
-                foreach ($images as $image) {
-                    $path = ResponseImageFile::store($image, DepartmentResponseImage::FOLDER.'/'.$initiative->id);
-                    $stored[] = $path;
-
-                    $new[] = DepartmentResponseImage::create([
-                        'initiative_id' => $initiative->id,
-                        'response_table' => $table,
-                        'response_id' => 0,
-                        'report_key' => $key,
-                        'stored_path' => $path,
-                        'original_name' => mb_substr($image->getClientOriginalName(), 0, 255),
-                        'size' => Storage::disk('local')->size($path),
-                        'position' => ++$position,
-                        'uploaded_by' => $user->id,
-                    ])->id;
-                }
-
-                // The report's photos: those it already had, then the new ones.
+                // The report's evidence PDFs: those it already had, then the new ones; and the photos it was sent
+                // with before PDFs replaced them.
+                $documentUrls = ResponseEvidence::urls($initiative, ResponseEvidence::of($table)->where('report_key', $key)
+                    ->orderBy('position')->orderBy('id')->pluck('id'));
                 $urls = $this->images($key)->orderBy('position')->orderBy('id')->pluck('id')
                     ->map(fn ($id) => route('initiatives.responses.image', [$initiative, $id]))
                     ->all();
 
-                $file = $writer->writeFindings($initiative, $this, $findings, ['department_response', 'department_response_date'], $urls, $user);
+                $file = $writer->writeFindings($initiative, $this, $findings, ['department_response', 'department_response_date'], $urls, $user, $documentUrls);
                 $import->append($writer->checked(), $file);
 
                 // The findings as the upload saved them: marked as the department's, and the photos with them.
                 $ids = SpokenEnglishResponse::query()->whereIn('record_id', array_column($findings, 'record_id'))->orderBy('id')->pluck('id')->all();
                 SpokenEnglishResponse::query()->whereIn('id', $ids)->update(['submitted_by' => $user->id]);
-                DepartmentResponseImage::query()->whereIn('id', $new)->update(['response_id' => $ids[0] ?? 0]);
+                ResponseEvidence::of($table)->whereIn('id', $new)->update(['response_id' => $ids[0] ?? 0]);
             });
         } catch (Throwable $e) {
             Storage::disk('local')->delete($stored);
@@ -258,7 +249,7 @@ class SpokenEnglishResponseForm extends ReportResponseForm
             $lock->release();
         }
 
-        return ['added' => $saved === null, 'school' => $school, 'images' => count($images), 'items' => count($items), 'file' => $file->original_name];
+        return ['added' => $saved === null, 'school' => $school, 'documents' => count($documents), 'items' => count($items), 'file' => $file->original_name];
     }
 
     // The next $count record_ids after the highest saved, written like it (SE-048 is followed by SE-049).

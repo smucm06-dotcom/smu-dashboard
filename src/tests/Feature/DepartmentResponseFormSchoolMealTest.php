@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
-use App\Models\DepartmentResponseImage;
+use App\Models\DepartmentResponseDocument;
 use App\Models\Initiative;
 use App\Models\InitiativeFile;
 use App\Models\Role;
@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Tests\Concerns\EvidencePdfs;
 use Tests\TestCase;
 
 // Submit response on the School Meal page, as on PSRP (DepartmentResponseFormTest), with its own response
@@ -23,6 +24,7 @@ use Tests\TestCase;
 // and observations shared by several schools as merged cells.
 class DepartmentResponseFormSchoolMealTest extends TestCase
 {
+    use EvidencePdfs;
     use RefreshDatabase;
 
     private const TABLE = 'punjab_schools_meal_program_responses';
@@ -93,7 +95,7 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
     public function test_a_reply_is_saved_shown_and_updated(): void
     {
         $this->submit()->assertSessionHas('initiativeFileSaved',
-            'Reply added for GGPS Basti Arain, EMIS 32320687, with 1 photo. It was added to the end of School Meal department response.xlsx.');
+            'Reply added for GGPS Basti Arain, EMIS 32320687, with 1 PDF. It was added to the end of School Meal department response.xlsx.');
 
         $reply = DB::table(self::TABLE)->sole();
         $this->assertSame(['32320687', 'Kot Addu', '2026-11-12', '2026-11-20', 'Milk stock not stored properly.', 'Storage arranged.', 1, null],
@@ -103,9 +105,9 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
         $data = $this->actingAs($this->department)->getJson(route('initiatives.school-meal.data', $this->initiative))->assertOk()->json();
         $report = collect($data['reports'] ?? [])->firstWhere('e', '32320687')
             ?? collect($data['schools'])->flatMap(fn ($school) => $school['r'] ?? [])->firstWhere('e', '32320687');
-        $this->assertSame([DepartmentResponseImage::sole()->id], $report['im']);
+        $this->assertSame([DepartmentResponseDocument::sole()->id], $report['pd']);
 
-        $this->submit(['images' => []])->assertSessionHasErrorsIn('responseForm', ['images' => 'Attach at least one photo as evidence.']);
+        $this->submit(['evidence' => []])->assertSessionHasErrorsIn('responseForm', ['evidence' => 'Attach at least one PDF as evidence.']);
         $this->submit(['response' => 'Storage arranged and checked.'])->assertSessionHas('initiativeFileSaved');
         $this->assertSame('Storage arranged and checked.', DB::table(self::TABLE)->sole()->response);
 
@@ -123,7 +125,7 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
         // response leaves the shared cell.
         $this->submit(['emis_code' => '32320687', 'letter_date' => '2026-11-10', 'responded_at' => '2026-11-15',
             'smu_observation' => 'Stock not received in time.', 'response' => 'Supplier warned for this school.'])
-            ->assertSessionHas('initiativeFileSaved', 'Reply updated for GGPS Basti Arain, EMIS 32320687, with 1 photo. Its row was updated in Department Response School Meal.xlsx.');
+            ->assertSessionHas('initiativeFileSaved', 'Reply updated for GGPS Basti Arain, EMIS 32320687, with 1 PDF. Its row was updated in Department Response School Meal.xlsx.');
 
         $sheet = $this->sheet($file);
         $this->assertEqualsCanonicalizing(['A1:G1', 'D3:D5', 'E3:E5', 'G3:G5'], array_keys($sheet->getMergeCells()));
@@ -183,7 +185,7 @@ class DepartmentResponseFormSchoolMealTest extends TestCase
             'letter_date' => '2026-11-12',
             'response' => 'Storage arranged.',
             'responded_at' => '2026-11-20',
-            'images' => [UploadedFile::fake()->image('evidence.jpg')],
+            'evidence' => [$this->pdf()],
         ], $changes);
     }
 

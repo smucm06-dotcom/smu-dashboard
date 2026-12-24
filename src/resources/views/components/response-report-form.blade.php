@@ -3,7 +3,7 @@
 @php
     // The Submit response button and window for a response file with one report over several rows (Special
     // Education): the institute, which SMU report the reply is for, the dates, then each issue with the
-    // department's response, and photos. A report already in the sheet shows its issues as they are (locked)
+    // department's response, and evidence PDFs. A report already in the sheet shows its issues as they are (locked)
     // with its responses to write or correct; issues of its own can be added below. Shown by x-response-form.
     $form = \App\Support\Responses\Forms\ResponseForm::for($initiative);
     $canSubmit = $form instanceof \App\Support\Responses\Forms\ReportResponseForm
@@ -30,7 +30,7 @@
         <div class="ifile-dialog-header">
             <div>
                 <h4 id="responseFormTitle">Submit department response</h4>
-                <p>The reply as it is written on the response sheet: the {{ $place }}{{ $import->repeatsReportColumns() ? '' : ' once' }}, then each issue with the department's response. Every response and at least one photo are needed.</p>
+                <p>The reply as it is written on the response sheet: the {{ $place }}{{ $import->repeatsReportColumns() ? '' : ' once' }}, then each issue with the department's response. Every response and at least one evidence PDF are needed.</p>
             </div>
             <button type="button" class="ifile-dialog-close" data-file-dialog-close aria-label="Close">
                 <i data-lucide="x" aria-hidden="true"></i>
@@ -44,8 +44,8 @@
             enctype="multipart/form-data"
             data-schools-url="{{ route('initiatives.responses.schools', $initiative) }}"
             data-reports-url="{{ route('initiatives.responses.reports', $initiative) }}"
-            data-max-images="{{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGES }}"
-            data-max-kb="{{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGE_KB }}"
+            data-max-files="{{ \App\Support\Responses\Forms\ResponseEvidence::MAX_FILES }}"
+            data-max-kb="{{ \App\Support\Responses\Forms\ResponseEvidence::MAX_KB }}"
             data-max-items="{{ \App\Support\Responses\Forms\ReportResponseForm::MAX_ITEMS }}"
             data-issue-heading="{{ $form->headingOf($issueColumn) }}"
             data-response-heading="{{ $form->headingOf($responseColumn) }}"
@@ -127,24 +127,24 @@
                 <p class="rform-err" data-error-for="items" hidden></p>
             </div>
 
-            {{-- Photos for the whole report. At least one. --}}
+            {{-- Evidence PDFs for the whole report (photos, statements or explanations). At least one. --}}
             <div class="rform-field">
-                <span class="ifile-label">Photos (evidence, at least one)</span>
-                <label class="rform-drop" for="rformImages">
-                    <i data-lucide="image-plus" aria-hidden="true"></i>
-                    <span>Choose photos</span>
-                    <small>Up to {{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGES }} for the report, JPG or PNG, {{ \App\Support\Responses\Forms\ResponseForm::MAX_IMAGE_KB / 1024 }} MB each. Large photos are made smaller when saved.</small>
+                <span class="ifile-label">Evidence PDF (at least one)</span>
+                <label class="rform-drop" for="rformEvidence">
+                    <i data-lucide="file-plus" aria-hidden="true"></i>
+                    <span>Choose PDF files</span>
+                    <small>Up to {{ \App\Support\Responses\Forms\ResponseEvidence::MAX_FILES }} PDFs for the report, {{ \App\Support\Responses\Forms\ResponseEvidence::MAX_KB / 1024 }} MB each. A PDF can hold photos, a statement or an explanation.</small>
                 </label>
-                <input class="ifile-sr-only" id="rformImages" type="file" name="images[]" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple data-images>
-                <p class="rform-hint" data-images-had hidden></p>
-                <p class="rform-err" data-images-error role="alert" hidden></p>
-                <ul class="rform-thumbs" data-images-list></ul>
-                <p class="rform-err" data-error-for="images" hidden></p>
+                <input class="ifile-sr-only" id="rformEvidence" type="file" name="evidence[]" accept=".pdf,application/pdf" multiple data-evidence>
+                <p class="rform-hint" data-evidence-had hidden></p>
+                <p class="rform-err" data-evidence-error role="alert" hidden></p>
+                <ul class="rform-files" data-evidence-list></ul>
+                <p class="rform-err" data-error-for="evidence" hidden></p>
             </div>
 
             <ul class="ifile-notes">
-                <li>A report already in the sheet keeps its issues as they are; the department writes or corrects the response to each, and can add issues of its own below. New photos are added to the report's photos.</li>
-                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, laid out like the sheet: {{ $import->repeatsReportColumns() ? 'the '.$form->headingOf('source_sr').', '.$form->headingOf('district').' and '.$form->headingOf($import->nameColumnName()).' on every row' : $form->headingOf($import->nameColumnName()).' once, merged down the report\'s rows' }}, and one issue per row, with links to the photos in Image 1, Image 2, … columns.</li>
+                <li>A report already in the sheet keeps its issues as they are; the department writes or corrects the response to each, and can add issues of its own below. New PDFs are added to the report's evidence.</li>
+                <li>The reply shows on this page straight away. It is also written into the latest file under Uploaded department responses, laid out like the sheet: {{ $import->repeatsReportColumns() ? 'the '.$form->headingOf('source_sr').', '.$form->headingOf('district').' and '.$form->headingOf($import->nameColumnName()).' on every row' : $form->headingOf($import->nameColumnName()).' once, merged down the report\'s rows' }}, and one issue per row, with links to the evidence PDFs in Evidence PDF 1, Evidence PDF 2, … columns.</li>
             </ul>
 
             <div class="ifile-actions">
@@ -254,7 +254,7 @@
                 const itemsList = form.querySelector('[data-items]');
                 const itemsNote = form.querySelector('[data-items-note]');
                 const addItem = form.querySelector('[data-add-item]');
-                const imagesHad = form.querySelector('[data-images-had]');
+                const evidenceHad = form.querySelector('[data-evidence-had]');
                 const maxItems = Number(form.dataset.maxItems);
                 const issueHeading = form.dataset.issueHeading;
                 let timer = null;
@@ -420,7 +420,7 @@
                     reports.forEach(function (r) {
                         const issues = r.items.length + (r.items.length === 1 ? ' issue' : ' issues');
                         reportOptions.append(option(r.key, 'SMU report of ' + (r.date ? day(r.date) : 'an unknown date') + (r.sr ? ' (Sr. ' + r.sr + ')' : ''),
-                            'In the sheet: ' + issues + (r.replied ? ', response dated ' + day(r.replied) : ', no response date') + (r.photos ? ', ' + r.photos + (r.photos === 1 ? ' photo' : ' photos') : '')));
+                            'In the sheet: ' + issues + (r.replied ? ', response dated ' + day(r.replied) : ', no response date') + (r.pdfs ? ', ' + r.pdfs + (r.pdfs === 1 ? ' PDF' : ' PDFs') : '') + (r.photos ? ', ' + r.photos + (r.photos === 1 ? ' photo' : ' photos') : '')));
                     });
 
                     reportOptions.append(option('new', 'A new report, not in the sheet yet', 'Type each issue from SMU\'s report and the department\'s response to it.'));
@@ -460,10 +460,10 @@
                         reportDateHint.hidden = false;
                         itemsNote.textContent = 'The ' + (choice.items.length === 1 ? 'issue is' : choice.items.length + ' issues are') + ' copied from the sheet and locked. Write or correct the response to each. Issues the department raises itself can be added below.';
                         choice.items.forEach(function (item) { items.push({ issue: item.issue, response: item.response, locked: true }); });
-                        imagesHad.textContent = choice.photos ? 'This report already has ' + choice.photos + (choice.photos === 1 ? ' photo' : ' photos') + '; new ones are added to them.' : '';
+                        evidenceHad.textContent = choice.pdfs ? 'This report already has ' + choice.pdfs + (choice.pdfs === 1 ? ' evidence PDF' : ' evidence PDFs') + '; new ones are added to them.' : '';
                     }
 
-                    imagesHad.hidden = ! (choice !== 'new' && choice.photos);
+                    evidenceHad.hidden = ! (choice !== 'new' && choice.pdfs);
                     replyDate.min = reportDate.value || reportDate.min;
                     itemsNote.hidden = false;
                     addItem.hidden = false;
@@ -557,14 +557,18 @@
                     boxes[boxes.length - 2].focus();
                 });
 
-                /* Photos */
+                /* Evidence PDFs */
 
-                const picker = form.querySelector('[data-images]');
-                const list = form.querySelector('[data-images-list]');
-                const imageError = form.querySelector('[data-images-error]');
-                const maxImages = Number(form.dataset.maxImages);
+                const picker = form.querySelector('[data-evidence]');
+                const list = form.querySelector('[data-evidence-list]');
+                const fileError = form.querySelector('[data-evidence-error]');
+                const maxFiles = Number(form.dataset.maxFiles);
                 const maxBytes = Number(form.dataset.maxKb) * 1024;
                 let chosen = [];
+
+                function sizeOf(bytes) {
+                    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+                }
 
                 function sync() {
                     const transfer = new DataTransfer();
@@ -574,15 +578,13 @@
                     list.replaceChildren();
                     chosen.forEach(function (file, index) {
                         const item = el('li');
-                        const img = el('img');
-                        img.src = URL.createObjectURL(file);
-                        img.alt = file.name;
-                        img.onload = function () { URL.revokeObjectURL(img.src); };
+                        const name = el('span', '', file.name);
+                        name.title = file.name;
                         const remove = el('button', '', 'Remove');
                         remove.type = 'button';
                         remove.setAttribute('aria-label', 'Remove ' + file.name);
                         remove.addEventListener('click', function () { chosen.splice(index, 1); sync(); });
-                        item.append(img, remove, el('small', '', file.name));
+                        item.append(name, el('small', '', sizeOf(file.size)), remove);
                         list.append(item);
                     });
                 }
@@ -591,20 +593,20 @@
                     const refused = [];
 
                     Array.from(picker.files).forEach(function (file) {
-                        if (! /\.(jpe?g|png)$/i.test(file.name)) {
-                            refused.push(file.name + ' is not a JPG or PNG photo');
+                        if (! /\.pdf$/i.test(file.name)) {
+                            refused.push(file.name + ' is not a PDF file');
                         } else if (file.size > maxBytes) {
                             refused.push(file.name + ' is larger than ' + (maxBytes / 1048576) + ' MB');
-                        } else if (chosen.length >= maxImages) {
-                            refused.push(file.name + ' was not added: at most ' + maxImages + ' photos');
+                        } else if (chosen.length >= maxFiles) {
+                            refused.push(file.name + ' was not added: at most ' + maxFiles + ' PDFs');
                         } else if (! chosen.some(function (kept) { return kept.name === file.name && kept.size === file.size; })) {
                             chosen.push(file);
                         }
                     });
 
-                    imageError.hidden = refused.length === 0;
-                    imageError.textContent = refused.join('. ') + (refused.length ? '.' : '');
-                    clearError('images');
+                    fileError.hidden = refused.length === 0;
+                    fileError.textContent = refused.join('. ') + (refused.length ? '.' : '');
+                    clearError('evidence');
                     sync();
                 });
 
@@ -635,7 +637,7 @@
                     });
                 }
 
-                // errors: { field: [message, …] }; "items.2.response" has its own place, "images.0" goes with "images".
+                // errors: { field: [message, …] }; "items.2.response" has its own place, "evidence.0" goes with "evidence".
                 function showErrors(errors) {
                     const messages = [];
 
@@ -685,7 +687,7 @@
                         if (! item.locked && item.issue.trim() === '') missing['items.' + index + '.issue'] = ['Write issue ' + (index + 1) + '.'];
                         if (item.response.trim() === '') missing['items.' + index + '.response'] = ['Write the department\'s response to issue ' + (index + 1) + '.'];
                     });
-                    if (chosen.length === 0) missing.images = ['Attach at least one photo as evidence.'];
+                    if (chosen.length === 0) missing.evidence = ['Attach at least one PDF as evidence.'];
 
                     if (Object.keys(missing).length > 0) {
                         showErrors(missing);
@@ -716,7 +718,7 @@
                                 if (response.status === 422 && result && result.errors) {
                                     showErrors(result.errors);
                                 } else if (response.status === 413) {
-                                    showErrors({ form: ['The photos are too large to send together. Attach fewer or smaller photos.'] });
+                                    showErrors({ form: ['The PDFs are too large to send together. Attach fewer or smaller PDFs.'] });
                                 } else if (response.status === 419) {
                                     showErrors({ form: ['This page has been open too long. Reload the page, then submit again.'] });
                                 } else if (response.status === 403) {

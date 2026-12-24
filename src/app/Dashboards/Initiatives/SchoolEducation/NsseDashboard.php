@@ -8,6 +8,7 @@ use App\Models\DepartmentResponseImage;
 use App\Models\Initiatives\SchoolEducation\NsseResponse;
 use App\Models\Initiatives\SchoolEducation\NsseSchool;
 use App\Models\Initiatives\SchoolEducation\NsseVisit;
+use App\Support\Responses\Forms\ResponseEvidence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -69,6 +70,8 @@ class NsseDashboard
 
         // Photos submitted with replies (Submit response).
         $parts[] = json_encode($this->images()->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
+        // Evidence PDFs submitted with replies.
+        $parts[] = json_encode(ResponseEvidence::of((new NsseResponse)->getTable())->toBase()->selectRaw('COUNT(*) AS n, MAX(id) AS last')->first());
 
         return md5(implode('|', $parts));
     }
@@ -398,6 +401,7 @@ class NsseDashboard
         // Photos submitted with a report on the page belong to the report: its campus and SMU report date.
         $imagesOf = $this->images()->whereNotNull('report_key')->orderBy('position')->orderBy('id')->toBase()->get(['id', 'report_key'])
             ->groupBy('report_key')->map(fn ($images) => $images->pluck('id')->all())->all();
+        $pdfsOf = ResponseEvidence::idsBy((new NsseResponse)->getTable(), 'report_key');
 
         $responses = [];
 
@@ -420,6 +424,11 @@ class NsseDashboard
                 'c' => NsseClassifier::topic($issue, $type),
                 // Photos submitted with the report's reply, by id (see initiatives.responses.image).
                 'im' => $imagesOf[$import->keyOfReport(
+                    ['source_sr' => $row->source_sr, 'district' => $row->district, 'site_name' => $row->site_name],
+                    $reported
+                )] ?? [],
+                // Evidence PDFs submitted with it, by id (see initiatives.responses.evidence).
+                'pd' => $pdfsOf[$import->keyOfReport(
                     ['source_sr' => $row->source_sr, 'district' => $row->district, 'site_name' => $row->site_name],
                     $reported
                 )] ?? [],

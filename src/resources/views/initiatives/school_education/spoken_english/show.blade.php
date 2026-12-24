@@ -9,7 +9,7 @@
     $importResult = session('psrpImport');
 @endphp
 
-<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.spoken-english.data', $initiative) }}" data-image-url="{{ route('initiatives.responses.image', [$initiative, '__id__']) }}">
+<div class="psrp-page" id="psrpPage" data-url="{{ route('initiatives.spoken-english.data', $initiative) }}" data-image-url="{{ route('initiatives.responses.image', [$initiative, '__id__']) }}" data-evidence-url="{{ route('initiatives.responses.evidence', [$initiative, '__id__']) }}">
 
     <nav class="psrp-breadcrumb psrp-wrap" aria-label="Breadcrumb">
         <a href="{{ route('departments.index') }}">Departments</a>
