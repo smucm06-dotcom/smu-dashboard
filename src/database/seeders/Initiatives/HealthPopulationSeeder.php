@@ -134,10 +134,10 @@ class HealthPopulationSeeder extends Seeder
                 //     'table_name' => 'hep_community_empowerment_health_clinics',
                 // ],
 
-                // [
-                //     'name' => 'Clinic on Wheels',
-                //     'table_name' => 'hep_clinic_on_wheels',
-                // ],
+                [
+                    'name' => 'Clinic on Wheels',
+                    'table_name' => 'hep_clinic_on_wheels',
+                ],
 
                 [
                     'name' => 'Field Hospitals',

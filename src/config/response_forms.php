@@ -25,4 +25,6 @@ return [
     'spoken_english_initiative_pef' => SpokenEnglishResponseForm::class,
     // A reply to one visit, picked from the response file (its own window and route, FieldHospitalsController).
     'hep_field_hospitals' => \App\Support\Responses\Forms\FieldHospitalsResponseForm::class,
+    // The same, with the clinic's visit (ClinicOnWheelsResponseController).
+    'hep_clinic_on_wheels' => \App\Support\Responses\Forms\ClinicOnWheelsResponseForm::class,
 ];

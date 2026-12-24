@@ -7,6 +7,8 @@ use App\Http\Controllers\DepartmentReportResponseController;
 use App\Http\Controllers\DepartmentResponseController;
 use App\Http\Controllers\InitiativeController;
 use App\Http\Controllers\InitiativeFileController;
+use App\Http\Controllers\Initiatives\HealthPopulation\ClinicOnWheelsController;
+use App\Http\Controllers\Initiatives\HealthPopulation\ClinicOnWheelsResponseController;
 use App\Http\Controllers\Initiatives\HealthPopulation\FieldHospitalsController;
 use App\Http\Controllers\Initiatives\HealthPopulation\FieldHospitalsResponseController;
 use App\Http\Controllers\Initiatives\SchoolEducation\AdditionalClassroomsController;
@@ -165,6 +167,32 @@ Route::middleware(['auth', 'account.active'])->group(function () {
                 ->middleware('can:submitResponse,initiative')
                 ->name('initiatives.field-hospitals.responses.store');
 
+            // Clinic on Wheels (Health & Population)
+            Route::get('/clinic-on-wheels/data', [ClinicOnWheelsController::class, 'data'])
+                ->name('initiatives.clinic-on-wheels.data');
+
+            // What the page shows of a visit when it is opened, and the map's search by place.
+            Route::get('/clinic-on-wheels/visits', [ClinicOnWheelsController::class, 'details'])
+                ->name('initiatives.clinic-on-wheels.visits');
+
+            Route::get('/clinic-on-wheels/places', [ClinicOnWheelsController::class, 'places'])
+                ->name('initiatives.clinic-on-wheels.places');
+
+            Route::get('/clinic-on-wheels/export', [ClinicOnWheelsController::class, 'export'])
+                ->name('initiatives.clinic-on-wheels.export');
+
+            Route::post('/clinic-on-wheels/map-download', [ClinicOnWheelsController::class, 'mapDownload'])
+                ->name('initiatives.clinic-on-wheels.map-download');
+
+            // Its Submit response window: a district's visit reports, and the reply to one of them.
+            Route::get('/clinic-on-wheels/responses/reports', [ClinicOnWheelsResponseController::class, 'reports'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.clinic-on-wheels.responses.reports');
+
+            Route::post('/clinic-on-wheels/responses', [ClinicOnWheelsResponseController::class, 'store'])
+                ->middleware('can:submitResponse,initiative')
+                ->name('initiatives.clinic-on-wheels.responses.store');
+
             // Chief Minister's Punjab Schools Meal Program (School Education)
             Route::get('/school-meal/data', [SchoolMealProgramController::class, 'data'])
                 ->name('initiatives.school-meal.data');
@@ -270,6 +298,9 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
                 Route::post('/field-hospitals/import', [FieldHospitalsController::class, 'import'])
                     ->name('initiatives.field-hospitals.import');
+
+                Route::post('/clinic-on-wheels/import', [ClinicOnWheelsController::class, 'import'])
+                    ->name('initiatives.clinic-on-wheels.import');
 
                 Route::post('/uc-mc-office-service-delivery/import', [UcMcOfficeServiceDeliveryController::class, 'import'])
                     ->name('initiatives.uc-mc-office-service-delivery.import');

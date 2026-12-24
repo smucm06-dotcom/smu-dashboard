@@ -44,6 +44,7 @@ class InitiativeCardFigures
         'lgcd_uc_mc_office_service_delivery' => 'landmark',
         'lgcd_punjab_development_program' => 'building-2',
         'hep_field_hospitals' => 'hospital',
+        'hep_clinic_on_wheels' => 'ambulance',
     ];
 
     // Campaign cards: how many banner cards, and each kind's icon and colour by what it counts. A kind

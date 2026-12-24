@@ -47,9 +47,17 @@ class SpreadsheetReader
             return ['rows' => [], 'sheet' => null];
         }
 
+        $rows = $this->rowsOf($path, $extension, $maxRows, $sheet['index']);
+
+        return ['rows' => $rows, 'sheet' => count($sheets) > 1 ? $sheet['name'] : null];
+    }
+
+    // One sheet's non-empty rows, keyed by their row number in the file.
+    protected function rowsOf(string $path, string $extension, int $maxRows, int $sheet): array
+    {
         $rows = [];
 
-        foreach ($this->rows($path, $extension, $sheet['index']) as $row) {
+        foreach ($this->rows($path, $extension, $sheet) as $row) {
             if (count($rows) === $maxRows) {
                 throw new RuntimeException('This file has more than '.number_format($maxRows).' rows. Split it into smaller files.');
             }
@@ -57,7 +65,7 @@ class SpreadsheetReader
             $rows[$row['number']] = $row['values'];
         }
 
-        return ['rows' => $rows, 'sheet' => count($sheets) > 1 ? $sheet['name'] : null];
+        return $rows;
     }
 
     // Counts the entries in the data sheet, leaving out title rows, the heading and a total row.
@@ -155,7 +163,7 @@ class SpreadsheetReader
         return false;
     }
 
-    private function rows(string $path, string $extension, ?int $onlySheet = null): Generator
+    protected function rows(string $path, string $extension, ?int $onlySheet = null): Generator
     {
         // Empty rows are kept while reading so row numbers match what the user sees.
         $reader = $extension === 'xlsx'
@@ -192,7 +200,7 @@ class SpreadsheetReader
         }
     }
 
-    private function cellValue(Cell $cell): mixed
+    protected function cellValue(Cell $cell): mixed
     {
         $value = match (true) {
             $cell instanceof FormulaCell => $cell->getComputedValue(),

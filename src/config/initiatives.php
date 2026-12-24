@@ -27,6 +27,7 @@ return [
     'punjab_saaf_pani_authority' => PunjabSaafPaniAuthorityController::class,
     'lgcd_punjab_development_program' => PunjabDevelopmentProgramController::class,
     'hep_field_hospitals' => \App\Http\Controllers\Initiatives\HealthPopulation\FieldHospitalsController::class,
+    'hep_clinic_on_wheels' => \App\Http\Controllers\Initiatives\HealthPopulation\ClinicOnWheelsController::class,
     // A call center campaign (see config/call_center.php).
     'hed_honhaar_scholarship' => \App\Http\Controllers\Initiatives\HigherEducation\HonhaarScholarshipController::class,
     'shcme_tertiary_hospitals_feedback' => \App\Http\Controllers\Initiatives\SpecializedHealthcare\TertiaryHospitalsFeedbackController::class,
