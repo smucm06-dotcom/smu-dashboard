@@ -78,4 +78,7 @@ return [
     'hep_field_hospitals' => [
         InitiativeFile::TYPE_DEPARTMENT_RESPONSE => \App\Imports\Initiatives\HealthPopulation\FieldHospitalResponseImport::class,
     ],
+    'hep_clinic_on_wheels' => [
+        InitiativeFile::TYPE_DEPARTMENT_RESPONSE => \App\Imports\Initiatives\HealthPopulation\ClinicOnWheelsResponseImport::class,
+    ],
 ];

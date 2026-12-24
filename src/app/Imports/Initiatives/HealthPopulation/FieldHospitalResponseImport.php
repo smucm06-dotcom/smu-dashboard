@@ -102,6 +102,12 @@ class FieldHospitalResponseImport extends AppendingResponseImport
         return $date->format('Y-m-d H:i:s');
     }
 
+    // What tells a reply apart from the others.
+    protected function rowKey(array $values): string
+    {
+        return $values[self::KEY];
+    }
+
     // One row is one reply, told apart by its Visit Timestamp.
     protected function checkRows(array $dataRows, array $columnOfIndex, array $headingValues): array
     {
@@ -137,11 +143,11 @@ class FieldHospitalResponseImport extends AppendingResponseImport
             }
 
             if ($rowProblems === []) {
-                $key = $values[self::KEY];
+                $key = $this->rowKey($values);
 
                 if (isset($rowOfKey[$key])) {
                     $rowProblems[] = $this->problem($number, $headingOf[self::KEY], $raw[self::KEY],
-                        'The same visit (Visit Timestamp) is already on row '.$rowOfKey[$key].'. Keep only one of these rows.');
+                        'The same visit ('.$this->matchedBy().') is already on row '.$rowOfKey[$key].'. Keep only one of these rows.');
                 } else {
                     $rowOfKey[$key] = $number;
                     $rows[] = ['row' => $number, 'values' => $values, 'extra' => []];
